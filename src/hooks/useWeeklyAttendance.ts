@@ -51,7 +51,6 @@ export const useWeeklyAttendance = (currentSunday: dayjs.Dayjs): UseWeeklyAttend
         setMemberCount(0)
         setTotalCount(0)
         setMaxRows(0)
-      } finally {
       }
     }
 

@@ -4,7 +4,6 @@ import MenuDrawer from "../components/Layout/MenuDrawer"
 import MainHeader from "../components/Main/MainHeader"
 import HeroSection from "../components/Main/HeroSection"
 import MissionSection from "../components/Main/MissionSection"
-import WeeklySection from "../components/Main/WeeklySection"
 import MainFooter from "../components/Main/MainFooter"
 
 const Main = () => {

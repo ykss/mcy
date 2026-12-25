@@ -1,7 +1,7 @@
+import { displayName } from "../../utils/cellRoster"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
-import { updateMemberApi, deleteMemberApi, moveMembersApi } from "../../api/mcyMemberApi"
-import { McyMember } from "../../types/McyMember"
+import type { McyMember, SaveRoster } from "../../types/McyMember"
 import { CellMember, MemberRole } from "../../types/CellMember"
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
   member: CellMember | null
   cellName: string
   cells: McyMember[]
-  onSuccess: () => void
+  onSave: SaveRoster
 }
 
 const ROLES: MemberRole[] = ["임원", "리더", "셀원", "사역자", "군인"]
@@ -25,7 +25,8 @@ const ROLE_ACTIVE_STYLE: Record<MemberRole, { bg: string; text: string }> = {
 
 const DEFAULT_POSITIONS = ["회장", "부회장", "총무", "서기", "대표리더"]
 
-const EditMemberDialog = ({ open, onClose, member, cellName, cells, onSuccess }: Props) => {
+const EditMemberDialog = ({ open, onClose, member, cellName, cells, onSave }: Props) => {
+  const [name, setName] = useState("")
   const [selectedRoles, setSelectedRoles] = useState<Set<MemberRole>>(new Set())
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null)
   const [positions, setPositions] = useState(DEFAULT_POSITIONS)
@@ -36,6 +37,11 @@ const EditMemberDialog = ({ open, onClose, member, cellName, cells, onSuccess }:
 
   useEffect(() => {
     if (member) {
+      setName(member.name)
+      setPositions(member.position && !DEFAULT_POSITIONS.includes(member.position)
+        ? [...DEFAULT_POSITIONS, member.position] : DEFAULT_POSITIONS)
+      setNewPosition("")
+      setAddingPosition(false)
       setSelectedRoles(new Set(member.roles ?? []))
       setSelectedPosition(member.position ?? null)
       setSelectedCell(cellName)
@@ -71,21 +77,18 @@ const EditMemberDialog = ({ open, onClose, member, cellName, cells, onSuccess }:
 
   const handleSave = async () => {
     if (!member) return
+    if (!name.trim()) return toast.error("이름을 입력해주세요.")
     if (selectedRoles.size === 0) {
       toast.error("역할을 선택해주세요.")
       return
     }
     setLoading(true)
     try {
-      if (selectedCell !== cellName) {
-        await moveMembersApi(cellName, selectedCell, [member.name])
-      }
-      await updateMemberApi(selectedCell, member.name, {
-        roles: Array.from(selectedRoles),
-        position: selectedPosition ?? undefined,
-      })
+      const updated = { ...member, name: name.trim(), roles: Array.from(selectedRoles) }
+      if (selectedPosition) updated.position = selectedPosition
+      else delete updated.position
+      if (!await onSave({ type: "editMember", target: selectedCell, member: updated })) return
       toast.success("수정됐습니다.")
-      onSuccess()
       onClose()
     } catch {
       toast.error("수정에 실패했습니다.")
@@ -94,13 +97,15 @@ const EditMemberDialog = ({ open, onClose, member, cellName, cells, onSuccess }:
     }
   }
 
+  const label = member ? displayName(cells.find(c => c.cell === cellName)?.members ?? [], member) : ""
+
   const handleDelete = async () => {
     if (!member) return
+    if (!window.confirm(`${cellName}의 ${label} 님을 명단에서 삭제할까요? 출석 기록은 유지됩니다.`)) return
     setLoading(true)
     try {
-      await deleteMemberApi(cellName, member.name)
-      toast.success("멤버가 삭제됐습니다.")
-      onSuccess()
+      if (!await onSave({ type: "deleteMember", id: member.id })) return
+      toast.success("셀원이 삭제됐습니다.")
       onClose()
     } catch {
       toast.error("삭제에 실패했습니다.")
@@ -112,7 +117,7 @@ const EditMemberDialog = ({ open, onClose, member, cellName, cells, onSuccess }:
   if (!open || !member) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={loading ? undefined : onClose}>
       <div
         className="w-full bg-[#FFFCF6] rounded-t-3xl px-5 pt-4 pb-10 flex flex-col gap-6 max-h-[90dvh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
@@ -123,8 +128,8 @@ const EditMemberDialog = ({ open, onClose, member, cellName, cells, onSuccess }:
 
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-[22px] font-bold text-gray-800">{member.name}</h2>
-            <p className="text-sm text-gray-400 mt-0.5">역할과 직책을 수정하세요</p>
+            <h2 className="text-[22px] font-bold text-gray-800">셀원 수정</h2>
+            <p className="text-sm text-gray-400 mt-0.5">{cellName} · {label}</p>
           </div>
           <button
             className="px-4 py-2 rounded-xl text-sm font-medium text-red-400 border border-red-200 bg-red-50"
@@ -136,6 +141,9 @@ const EditMemberDialog = ({ open, onClose, member, cellName, cells, onSuccess }:
         </div>
 
         <div className="flex flex-col gap-3">
+          <label className="text-sm font-semibold text-gray-700">이름
+            <input className="mt-2 w-full rounded-2xl border px-4 py-3 text-base" value={name} onChange={e => setName(e.target.value)} />
+          </label>
           <label className="text-sm font-semibold text-gray-700">역할 (여러 개 선택 가능)</label>
           <div className="grid grid-cols-3 gap-2">
             {ROLES.map(role => {

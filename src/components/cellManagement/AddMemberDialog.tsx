@@ -1,14 +1,14 @@
+import { nanoid } from "nanoid"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
-import { addMemberApi } from "../../api/mcyMemberApi"
-import { McyMember } from "../../types/McyMember"
+import type { McyMember, SaveRoster } from "../../types/McyMember"
 import { MemberRole } from "../../types/CellMember"
 
 interface Props {
   open: boolean
   onClose: () => void
   cells: McyMember[]
-  onSuccess: () => void
+  onSave: SaveRoster
 }
 
 const ROLES: MemberRole[] = ["임원", "리더", "셀원", "사역자", "군인"]
@@ -23,7 +23,7 @@ const ROLE_ACTIVE_STYLE: Record<MemberRole, { bg: string; text: string }> = {
 
 const DEFAULT_POSITIONS = ["회장", "부회장", "총무", "서기", "대표리더"]
 
-const AddMemberDialog = ({ open, onClose, cells, onSuccess }: Props) => {
+const AddMemberDialog = ({ open, onClose, cells, onSave }: Props) => {
   const [name, setName] = useState("")
   const [selectedRoles, setSelectedRoles] = useState<Set<MemberRole>>(new Set())
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null)
@@ -80,23 +80,25 @@ const AddMemberDialog = ({ open, onClose, cells, onSuccess }: Props) => {
       toast.error("소속 셀을 선택해주세요.")
       return
     }
-    const targetCell = cells.find(c => c.cell === selectedCell)
-    if (targetCell?.members.some(m => m.name === name.trim())) {
-      toast.error("같은 셀에 이미 같은 이름의 멤버가 있습니다.")
-      return
-    }
+    const duplicate = cells.find(cell => cell.cell === selectedCell)?.members.some(m => m.name === name.trim())
+    if (duplicate && !window.confirm(`${selectedCell}에 같은 이름이 있어요. 동명이인으로 추가할까요?`)) return
     setLoading(true)
     try {
-      await addMemberApi(selectedCell, {
-        name: name.trim(),
-        roles: Array.from(selectedRoles),
-        position: selectedPosition ?? undefined,
+      const saved = await onSave({
+        type: "addMember",
+        target: selectedCell,
+        member: {
+          id: nanoid(),
+          name: name.trim(),
+          roles: Array.from(selectedRoles),
+          ...(selectedPosition && { position: selectedPosition }),
+        },
       })
-      toast.success("멤버가 추가됐습니다.")
+      if (!saved) return
+      toast.success("셀원이 추가됐습니다.")
       setName("")
       setSelectedRoles(new Set())
       setSelectedPosition(null)
-      onSuccess()
       onClose()
     } catch {
       toast.error("추가에 실패했습니다.")
@@ -108,14 +110,14 @@ const AddMemberDialog = ({ open, onClose, cells, onSuccess }: Props) => {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={loading ? undefined : onClose}>
       <div className="w-full bg-[#FFFCF6] rounded-t-3xl px-5 pt-4 pb-10 flex flex-col gap-6 max-h-[90dvh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex justify-center">
           <div className="w-10 h-1 rounded-full bg-gray-300" />
         </div>
 
         <div>
-          <h2 className="text-[22px] font-bold text-gray-800">멤버 추가</h2>
+          <h2 className="text-[22px] font-bold text-gray-800">셀원 추가</h2>
           <p className="text-sm text-gray-400 mt-0.5">이름과 역할을 입력하세요</p>
         </div>
 
