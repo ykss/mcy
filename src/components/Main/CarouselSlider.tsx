@@ -1,5 +1,5 @@
-import { useRef, useState, useCallback, useEffect } from "react"
-import CarouselSliderProps from "../../types/CarouselSlider"
+import { useState, useCallback, useEffect } from "react"
+import type { CarouselSliderProps } from "../../types/CarouselSlider"
 import useEmblaCarousel from "embla-carousel-react"
 import Autoplay from "embla-carousel-autoplay"
 

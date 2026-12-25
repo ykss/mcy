@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form"
 
 import { Button } from "../components/ui/button"
 import { Input } from "../components/ui/input"
-import { getMcyMasterIdApi } from "../api/mcyMasterIdApi"
+import { loginAdmin, logoutAdmin } from "../api/mcyMasterIdApi"
 import type { MasterAccount } from "../types/MasterAccount"
 import PAGE_PATH from "../constants/path"
 import Layout from "../components/Layout/Layout"
@@ -12,15 +12,10 @@ import Footer from "../components/Layout/Footer"
 import mcyIcon from "../assets/images/Login/MCYICON.svg"
 import { Form, FormControl, FormField, FormItem, FormMessage } from "../components/ui/form"
 
-type LoginFormData = {
-  id: string
-  password: string
-}
-
 const Login = () => {
   const navigate = useNavigate()
 
-  const form = useForm<LoginFormData>({
+  const form = useForm<MasterAccount>({
     defaultValues: {
       id: "",
       password: "",
@@ -32,30 +27,16 @@ const Login = () => {
   })
 
   const goToMain = (): void => {
-    localStorage.setItem("admin", "false")
+    logoutAdmin()
     navigate(PAGE_PATH.MAIN)
   }
 
-  const masterLogin = async (data: LoginFormData): Promise<void> => {
+  const masterLogin = async (data: MasterAccount): Promise<void> => {
     try {
-      const storedData: MasterAccount | undefined = await getMcyMasterIdApi()
-
-      if (!storedData) {
-        toast.error("서버에서 계정 정보를 가져오지 못했습니다.")
+      if (!await loginAdmin(data)) {
+        toast.error("관리자 아이디와 비밀번호를 확인해주세요.")
         return
       }
-
-      if (storedData.id !== data.id) {
-        toast.error("아이디를 다시 확인해주세요")
-        return
-      }
-
-      if (storedData.password !== data.password) {
-        toast.error("비밀번호를 다시 확인해주세요")
-        return
-      }
-
-      localStorage.setItem("admin", "true")
       toast.success("로그인 성공!")
       navigate(PAGE_PATH.MAIN)
     } catch (error) {

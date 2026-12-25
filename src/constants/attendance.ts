@@ -1,0 +1,1 @@
+export const FIRST_ATTENDANCE_YEAR = 2027

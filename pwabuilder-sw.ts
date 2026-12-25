@@ -12,20 +12,7 @@ interface Workbox {
   navigationPreload: WorkboxNavigationPreload
 }
 
-interface FetchEvent extends Event {
-  request: Request
-  respondWith(response: Response | Promise<Response>): void
-  preloadResponse: Promise<Response | undefined>
-}
-
-interface ServiceWorkerGlobalScope {
-  skipWaiting(): Promise<void>
-  workbox: Workbox
-  addEventListener(type: string, listener: (event: any) => void): void
-}
-
-// self 변수 타입 선언
-declare const self: ServiceWorkerGlobalScope
+declare const self: ServiceWorkerGlobalScope & { workbox: Workbox }
 
 export const CACHE = "pwabuilder-page"
 export const offlineFallbackPage = "/offline.html"
