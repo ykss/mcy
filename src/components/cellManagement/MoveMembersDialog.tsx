@@ -1,18 +1,17 @@
 import toast from "react-hot-toast"
 import { useEffect, useState } from "react"
-import { moveMembersApi } from "../../api/mcyMemberApi"
-import { McyMember } from "../../types/McyMember"
-import { CELL_COLORS } from "./CellCard"
+import type { McyMember, SaveRoster } from "../../types/McyMember"
+import { CELL_COLORS } from "../../constants/cellColors"
 
 interface Props {
   open: boolean
   onClose: () => void
   checkedMembers: Map<string, Set<string>>
   cells: McyMember[]
-  onSuccess: () => void
+  onSave: SaveRoster
 }
 
-const MoveMembersDialog = ({ open, onClose, checkedMembers, cells, onSuccess }: Props) => {
+const MoveMembersDialog = ({ open, onClose, checkedMembers, cells, onSave }: Props) => {
   const [selectedTarget, setSelectedTarget] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -30,14 +29,9 @@ const MoveMembersDialog = ({ open, onClose, checkedMembers, cells, onSuccess }: 
     }
     setLoading(true)
     try {
-      for (const fromCell of sourceCells) {
-        const members = Array.from(checkedMembers.get(fromCell) ?? [])
-        if (members.length > 0 && fromCell !== selectedTarget) {
-          await moveMembersApi(fromCell, selectedTarget, members)
-        }
-      }
+      const ids = Array.from(checkedMembers.values()).flatMap(group => Array.from(group))
+      if (!await onSave({ type: "move", target: selectedTarget, ids })) return
       toast.success(`${totalCount}명을 이동했습니다.`)
-      onSuccess()
       onClose()
     } catch {
       toast.error("이동에 실패했습니다.")
@@ -49,9 +43,9 @@ const MoveMembersDialog = ({ open, onClose, checkedMembers, cells, onSuccess }: 
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={loading ? undefined : onClose}>
       <div
-        className="w-full bg-[#FFFCF6] rounded-t-3xl px-5 pt-4 pb-10 flex flex-col gap-6"
+        className="w-full bg-[#FFFCF6] rounded-t-3xl max-h-[90dvh] overflow-y-auto px-5 pt-4 pb-10 flex flex-col gap-6"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex justify-center">
@@ -66,6 +60,7 @@ const MoveMembersDialog = ({ open, onClose, checkedMembers, cells, onSuccess }: 
         </div>
 
         <div className="flex flex-col gap-2">
+          {cells.length === sourceCells.length && <p>이동할 셀이 없어요. 선택을 줄이거나 셀을 추가해주세요.</p>}
           {cells
             .filter(c => !sourceCells.includes(c.cell))
             .map((c, index) => {

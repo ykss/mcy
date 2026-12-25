@@ -1,17 +1,16 @@
 import { useState } from "react"
 import toast from "react-hot-toast"
-import { addCellApi } from "../../api/mcyMemberApi"
-import { McyMember } from "../../types/McyMember"
-import { CELL_COLORS } from "./CellCard"
+import type { McyMember, SaveRoster } from "../../types/McyMember"
+import { CELL_COLORS } from "../../constants/cellColors"
 
 interface Props {
   open: boolean
   onClose: () => void
   cells: McyMember[]
-  onSuccess: () => void
+  onSave: SaveRoster
 }
 
-const AddCellDialog = ({ open, onClose, cells, onSuccess }: Props) => {
+const AddCellDialog = ({ open, onClose, cells, onSave }: Props) => {
   const [cellName, setCellName] = useState("")
   const [selectedColor, setSelectedColor] = useState(CELL_COLORS[0])
   const [loading, setLoading] = useState(false)
@@ -28,11 +27,10 @@ const AddCellDialog = ({ open, onClose, cells, onSuccess }: Props) => {
     }
     setLoading(true)
     try {
-      await addCellApi({ cell: trimmedName, color: selectedColor, members: [], history: "99" })
+      if (!await onSave({ type: "addCell", cell: { cell: trimmedName, color: selectedColor, members: [], history: "99" } })) return
       toast.success("셀이 추가됐습니다.")
       setCellName("")
       setSelectedColor(CELL_COLORS[0])
-      onSuccess()
       onClose()
     } catch {
       toast.error("추가에 실패했습니다.")
@@ -44,7 +42,7 @@ const AddCellDialog = ({ open, onClose, cells, onSuccess }: Props) => {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={loading ? undefined : onClose}>
       <div
         className="w-full bg-[#FFFCF6] rounded-t-3xl px-5 pt-4 pb-10 flex flex-col gap-6"
         onClick={e => e.stopPropagation()}

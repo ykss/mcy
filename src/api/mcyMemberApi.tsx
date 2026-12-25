@@ -1,142 +1,56 @@
-import { doc, getDoc, updateDoc } from "firebase/firestore"
+import { hasAdminSession } from "./mcyMasterIdApi"
+import dayjs from "dayjs"
+import { doc, getDoc, runTransaction } from "firebase/firestore"
 import { db } from "../firebase"
-import { McyMember } from "../types/McyMember"
-import { CellMember } from "../types/CellMember"
+import type { McyMember, RosterChange } from "../types/McyMember"
+import type { AttendanceStatus } from "../types/CheckedMember"
+import { changeRoster, syncAttendance, normalizeRoster } from "../utils/cellRoster"
 
-const COLLECTION = "mcyMember"
-const DOCUMENT = "memberInfo"
-const FIELD = "mcyMember"
+export const rosterRef = doc(db, "mcyMember", "memberInfo")
 
-// Firebase에 저장된 구버전 데이터(checkedMember: string[])를 신규 구조로 변환
-const normalizeMember = (raw: McyMember & { checkedMember?: string[] }): McyMember => {
-  if (raw.members) return raw
-  return {
-    ...raw,
-    members: (raw.checkedMember ?? []).map(name => ({ name, roles: ["셀원"] as const })),
-    color: raw.color ?? "",
+// Firestore에서 재조회하면 객체 속성 순서가 달라질 수 있다.
+const rosterSnapshot = (cells: McyMember[]) =>
+  JSON.stringify(cells, (_, value: unknown) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+  })
+
+export const getMcyMemberApi = async (): Promise<McyMember[]> => {
+  try {
+    const snapshot = await getDoc(rosterRef)
+    return normalizeRoster(snapshot.data()?.mcyMember ?? [])
+  } catch {
+    throw new Error("명단을 불러오지 못했습니다.")
   }
 }
 
-const getMcyMemberApi = async (): Promise<McyMember[]> => {
-  const docRef = doc(db, COLLECTION, DOCUMENT)
-  const docSnap = await getDoc(docRef)
-
-  if (!docSnap.exists()) return []
-
-  const memberInfo = docSnap.data()[FIELD] as (McyMember & { checkedMember?: string[] })[]
-  return memberInfo
-    ? memberInfo.map(normalizeMember).sort((a, b) => Number(a.history) - Number(b.history))
-    : []
-}
-
-const cleanMember = (member: CellMember): CellMember =>
-  Object.fromEntries(Object.entries(member).filter(([, v]) => v !== undefined)) as CellMember
-
-const saveMcyMembersApi = async (members: McyMember[]): Promise<void> => {
-  const docRef = doc(db, COLLECTION, DOCUMENT)
-  const cleaned = members.map(cell => ({ ...cell, members: cell.members.map(cleanMember) }))
-  await updateDoc(docRef, { [FIELD]: cleaned })
-}
-
-const addCellApi = async (newCell: McyMember): Promise<void> => {
-  const current = await getMcyMemberApi()
-  await saveMcyMembersApi([...current, newCell])
-}
-
-const updateCellApi = async (
-  cellName: string,
-  updates: Partial<Pick<McyMember, "cell" | "color">>
-): Promise<void> => {
-  const current = await getMcyMemberApi()
-  const updated = current.map((c) =>
-    c.cell === cellName ? { ...c, ...updates } : c
-  )
-  await saveMcyMembersApi(updated)
-}
-
-const deleteCellApi = async (cellName: string): Promise<void> => {
-  const current = await getMcyMemberApi()
-  await saveMcyMembersApi(current.filter((c) => c.cell !== cellName))
-}
-
-const addMemberApi = async (
-  cellName: string,
-  member: CellMember
-): Promise<void> => {
-  const current = await getMcyMemberApi()
-  const updated = current.map((c) =>
-    c.cell === cellName ? { ...c, members: [...c.members, member] } : c
-  )
-  await saveMcyMembersApi(updated)
-}
-
-const updateMemberApi = async (
-  cellName: string,
-  memberName: string,
-  updates: Partial<CellMember>
-): Promise<void> => {
-  const current = await getMcyMemberApi()
-  const updated = current.map((c) =>
-    c.cell === cellName
-      ? {
-          ...c,
-          members: c.members.map((m) =>
-            m.name === memberName ? { ...m, ...updates } : m
-          ),
+export const saveRosterApi = async (previous: McyMember[], change: RosterChange) => {
+  try {
+    if (!hasAdminSession()) throw new Error("관리자로 다시 로그인해주세요.")
+    const sunday = dayjs().day(0).format("YYYY-MM-DD")
+    const attendanceRef = doc(db, "attendanceData", sunday)
+    return await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(rosterRef)
+      const current = normalizeRoster(snapshot.data()?.mcyMember ?? [])
+      if (rosterSnapshot(current) !== rosterSnapshot(previous)) {
+        throw new Error("명단이 변경됐어요. 새로고침 후 다시 시도해주세요.")
+      }
+      const next = changeRoster(current, change)
+      // 이번 주 출석만 현재 편성에 연결하고 과거 출석표는 그대로 둔다.
+      if (change.type !== "addCell" && change.type !== "addMember") {
+        const attendance = (await transaction.get(attendanceRef)).data() as AttendanceStatus | undefined
+        if (attendance?.cellData?.length) {
+          const cellData = syncAttendance(attendance.cellData, current, next)
+          if (JSON.stringify(cellData) !== JSON.stringify(attendance.cellData)) {
+            transaction.update(attendanceRef, { cellData })
+          }
         }
-      : c
-  )
-  await saveMcyMembersApi(updated)
-}
-
-const deleteMemberApi = async (
-  cellName: string,
-  memberName: string
-): Promise<void> => {
-  const current = await getMcyMemberApi()
-  const updated = current.map((c) =>
-    c.cell === cellName
-      ? { ...c, members: c.members.filter((m) => m.name !== memberName) }
-      : c
-  )
-  await saveMcyMembersApi(updated)
-}
-
-// 체크된 멤버들을 다른 셀로 일괄 이동
-const moveMembersApi = async (
-  fromCellName: string,
-  toCellName: string,
-  memberNames: string[]
-): Promise<void> => {
-  const current = await getMcyMemberApi()
-  const nameSet = new Set(memberNames)
-
-  const fromCell = current.find((c) => c.cell === fromCellName)
-  if (!fromCell) return
-
-  const movingMembers = fromCell.members.filter((m) => nameSet.has(m.name))
-
-  const updated = current.map((c) => {
-    if (c.cell === fromCellName) {
-      return { ...c, members: c.members.filter((m) => !nameSet.has(m.name)) }
-    }
-    if (c.cell === toCellName) {
-      return { ...c, members: [...c.members, ...movingMembers] }
-    }
-    return c
-  })
-
-  await saveMcyMembersApi(updated)
-}
-
-export {
-  getMcyMemberApi,
-  saveMcyMembersApi,
-  addCellApi,
-  updateCellApi,
-  deleteCellApi,
-  addMemberApi,
-  updateMemberApi,
-  deleteMemberApi,
-  moveMembersApi,
+      }
+      transaction.set(rosterRef, { mcyMember: next }, { merge: true })
+      return normalizeRoster(next)
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === "Error") throw error
+    throw new Error("저장에 실패했습니다. 권한과 연결을 확인해주세요.")
+  }
 }

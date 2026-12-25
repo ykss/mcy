@@ -1,17 +1,14 @@
+import { displayName } from "../utils/cellRoster"
+import useAttendanceCheck from "../hooks/useAttendanceCheck"
 import dayjs from "dayjs"
 import "dayjs/locale/ko"
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, UserGroupIcon } from "@heroicons/react/24/outline"
 import { PlusIcon, MinusIcon, CheckIcon } from "@heroicons/react/24/solid"
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 import Layout from "../components/Layout/Layout"
-import { McyMember } from "../types/McyMember"
-import { AttendanceStatus, CellData } from "../types/CheckedMember"
 import PAGE_PATH from "../constants/path"
-
-import { getMcyMemberApi } from "../api/mcyMemberApi"
-import { getAttendanceStatusApi, updateAttendanceApi } from "../api/mcyAttendanceDataApi"
 
 const CELL_COLORS = [
   {
@@ -54,161 +51,18 @@ const getDayLabel = (date: dayjs.Dayjs) => {
 
 const AttendanceCheck = () => {
   const navigate = useNavigate()
-  const [totalMember, setTotalMember] = useState<number>(0)
-  const [attendanceMember, setAttendanceMember] = useState<number>(0)
-  const [adultCount, setAdultCount] = useState<number>(0)
-  const [memberList, setMemberList] = useState<McyMember[]>([])
-  const [selectedCell, setSelectedCell] = useState<McyMember | null>(null)
-  const [currentDate, setCurrentDate] = useState<dayjs.Dayjs>(
-    dayjs().locale("ko").day(0),
-  )
-  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({})
-  const [attendanceData, setAttendanceData] = useState<AttendanceStatus | null>(null)
-  const [showCellDropdown, setShowCellDropdown] = useState<boolean>(false)
+  const [showCellDropdown, setShowCellDropdown] = useState(false)
+  const {
+    currentDate, handlePrevWeek, handleNextWeek, memberList, selectedCell, handleCellChange,
+    saving, disabled, loading, failed, retry, checkedItems, currentCellCheckedCount, unmatched,
+    handleCheckChange, removeRecord, handleAdultPlusMember, handleAdultMinusMember,
+    attendanceMember, totalMember, adultCount,
+  } = useAttendanceCheck()
 
   const cellColorIndex = selectedCell
     ? memberList.findIndex(m => m.cell === selectedCell.cell) % CELL_COLORS.length
     : 0
   const cellColors = CELL_COLORS[Math.max(0, cellColorIndex)]
-
-  const currentCellCheckedCount = selectedCell
-    ? selectedCell.members.map(m => m.name).filter(member => checkedItems[`${selectedCell.cell}:${member}`]).length
-    : 0
-
-  const getCurrentDateStr = () => currentDate.format("YYYY-MM-DD")
-  const calculateTotalCount = (memberCount: number, adult: number) => memberCount + adult
-
-  const updateFirebaseAttendance = async (newData: AttendanceStatus) => {
-    const dateStr = getCurrentDateStr()
-    try {
-      await updateAttendanceApi(dateStr, newData)
-    } catch (error) {
-      console.error("출석 데이터 업데이트 중 오류 발생:", error)
-    }
-  }
-
-  useEffect(() => {
-    const fetchMemberList = async () => {
-      const data = await getMcyMemberApi()
-      setMemberList(data)
-      setSelectedCell(data[0])
-    }
-    fetchMemberList()
-  }, [])
-
-  const handleCellChange = (value: string) => {
-    const cell = memberList.find(member => member.cell === value)
-    if (cell) setSelectedCell(cell)
-  }
-
-  const loadAttendanceData = async () => {
-    const dateStr = getCurrentDateStr()
-    try {
-      const data: AttendanceStatus | [] = await getAttendanceStatusApi(dateStr)
-      if (Array.isArray(data) || !data) {
-        const newData: AttendanceStatus = {
-          adultCount: 0,
-          cellData: [],
-          date: dateStr,
-          memberCount: 0,
-          totalCount: 0,
-        }
-        setAttendanceData(newData)
-        setCheckedItems({})
-        setAttendanceMember(0)
-        setAdultCount(0)
-        setTotalMember(0)
-      } else {
-        setAttendanceData(data)
-        const newCheckedItems: Record<string, boolean> = {}
-        data.cellData.forEach((cellData: CellData) => {
-          cellData.checkedMember.forEach((memberName: string) => {
-            newCheckedItems[`${cellData.cell}:${memberName}`] = true
-          })
-        })
-        setCheckedItems(newCheckedItems)
-        setAttendanceMember(data.memberCount)
-        setAdultCount(data.adultCount || 0)
-        setTotalMember(data.memberCount + (data.adultCount || 0))
-      }
-    } catch (error) {
-      console.error("출석 데이터 로드 중 오류 발생:", error)
-      setAttendanceData(null)
-      setCheckedItems({})
-      setAttendanceMember(0)
-      setAdultCount(0)
-      setTotalMember(0)
-    }
-  }
-
-  const handleAdultCountUpdate = async (newCount: number) => {
-    if (!attendanceData) return
-    const updatedData: AttendanceStatus = {
-      ...attendanceData,
-      adultCount: newCount,
-      totalCount: calculateTotalCount(attendanceData.memberCount, newCount),
-    }
-    setAttendanceData(updatedData)
-    setAdultCount(newCount)
-    setTotalMember(calculateTotalCount(attendanceData.memberCount, newCount))
-    await updateFirebaseAttendance(updatedData)
-  }
-
-  const handleAdultPlusMember = () => handleAdultCountUpdate(adultCount + 1)
-
-  const handleAdultMinusMember = () => {
-    if (adultCount > 0) handleAdultCountUpdate(adultCount - 1)
-  }
-
-  const handleCheckChange = async (compositeKey: string, checked: boolean) => {
-    if (!attendanceData) return
-
-    const [cell, memberName] = compositeKey.split(":")
-    const newMemberCount = checked ? attendanceMember + 1 : attendanceMember - 1
-
-    if (!checked && newMemberCount < 0) return
-
-    setCheckedItems(prev => ({ ...prev, [compositeKey]: checked }))
-
-    const updatedData = { ...attendanceData }
-    const cellIndex = updatedData.cellData.findIndex(data => data.cell === cell)
-
-    if (cellIndex >= 0) {
-      if (checked) {
-        if (!updatedData.cellData[cellIndex].checkedMember.includes(memberName)) {
-          updatedData.cellData[cellIndex].checkedMember.push(memberName)
-          updatedData.memberCount += 1
-        }
-      } else {
-        const memberIndex = updatedData.cellData[cellIndex].checkedMember.indexOf(memberName)
-        if (memberIndex !== -1) {
-          updatedData.cellData[cellIndex].checkedMember.splice(memberIndex, 1)
-          updatedData.memberCount -= 1
-          if (updatedData.cellData[cellIndex].checkedMember.length === 0) {
-            updatedData.cellData.splice(cellIndex, 1)
-          }
-        }
-      }
-    } else if (checked) {
-      updatedData.cellData.push({ cell, checkedMember: [memberName] })
-      updatedData.memberCount += 1
-    }
-
-    updatedData.totalCount = calculateTotalCount(updatedData.memberCount, updatedData.adultCount)
-
-    setAttendanceData(updatedData)
-    setAttendanceMember(updatedData.memberCount)
-    setTotalMember(updatedData.totalCount)
-
-    await updateFirebaseAttendance(updatedData)
-  }
-
-  const handlePrevWeek = () => setCurrentDate(currentDate.subtract(7, "day"))
-  const handleNextWeek = () => setCurrentDate(currentDate.add(7, "day"))
-
-  useEffect(() => {
-    loadAttendanceData()
-  }, [currentDate])
 
   const handleGoAttendanceStatus = () => navigate(PAGE_PATH.ATTENDANCE_STATUS)
 
@@ -220,18 +74,46 @@ const AttendanceCheck = () => {
           <div className="w-full px-5 pt-6 pb-5 flex flex-col items-center gap-1">
             <span className="text-[11px] text-gray-400 font-medium tracking-widest">출석 체크 · CHECK-IN</span>
             <div className="flex items-center gap-8 mt-1">
-              <button onClick={handlePrevWeek} className="p-1 rounded-full">
+              <button disabled={saving} onClick={handlePrevWeek} className="p-1 rounded-full">
                 <ChevronLeftIcon className="w-5 h-5 stroke-[2.5px] text-gray-500" />
               </button>
               <span className="text-[28px] font-bold tracking-tight text-gray-800">
                 {currentDate.format("YYYY.MM.DD")}
               </span>
-              <button onClick={handleNextWeek} className="p-1 rounded-full">
+              <button disabled={saving} onClick={handleNextWeek} className="p-1 rounded-full">
                 <ChevronRightIcon className="w-5 h-5 stroke-[2.5px] text-gray-500" />
               </button>
             </div>
             <span className="text-sm text-gray-500 mt-0.5">{getDayLabel(currentDate)}</span>
           </div>
+
+          {loading && <p role="status" className="text-center py-3">출석표를 불러오는 중이에요.</p>}
+          {failed && (
+            <div role="alert" className="text-center">
+              출석표를 불러오지 못했어요.
+              <button onClick={retry} className="p-3 font-bold text-[#5B4FCF]">다시 시도</button>
+            </div>
+          )}
+          {unmatched.length > 0 && (
+            <div className="mx-5 mb-4 rounded-2xl bg-white p-4">
+              <h2 className="font-semibold">현재 명단과 연결되지 않은 출석 {unmatched.length}명</h2>
+              <p className="text-sm text-gray-600">전체 출석에 포함돼요. 같은 사람을 다시 체크하지 않도록 확인해주세요.</p>
+              {unmatched.map(({ cell, name, rowIndex, index }) => (
+                <div key={`${rowIndex}-${index}`} className="flex items-center justify-between">
+                  <span>{cell} · {name}</span>
+                  <button
+                    disabled={disabled}
+                    className="p-3 text-red-700 disabled:opacity-50"
+                    onClick={() => {
+                      if (window.confirm(`${cell} · ${name} 님의 출석을 취소할까요?`)) removeRecord(rowIndex, index)
+                    }}
+                  >
+                    출석 취소
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* 셀 선택 */}
           <div className="w-full px-5 flex gap-3 relative">
@@ -308,24 +190,26 @@ const AttendanceCheck = () => {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {selectedCell?.members.map(({ name: member }, index) => {
-                const key = `${selectedCell.cell}:${member}`
-                const isChecked = checkedItems[key] || false
+              {selectedCell?.members.map(person => {
+                const member = displayName(selectedCell.members, person)
+                const isChecked = checkedItems.has(person.id)
                 return (
-                  <div
-                    key={index}
-                    className={`${isChecked ? `${cellColors.checkedBg} text-white` : `${cellColors.uncheckedBg} text-gray-800`} rounded-xl px-3 py-3.5 flex items-center gap-2.5 cursor-pointer transition-all duration-150 active:scale-[0.97]`}
-                    onClick={() => handleCheckChange(key, !isChecked)}
+                  <button
+                    key={person.id}
+                    className={`${isChecked ? `${cellColors.checkedBg} text-white` : `${cellColors.uncheckedBg} text-gray-800`} rounded-xl px-3 py-3.5 flex items-center gap-2.5 cursor-pointer transition-all duration-150 enabled:active:scale-[0.97] disabled:cursor-wait disabled:opacity-50`}
+                    disabled={disabled}
+                    aria-pressed={isChecked}
+                    onClick={() => handleCheckChange(person)}
                   >
-                    <div
+                    <span
                       className={`w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 ${
                         isChecked ? "bg-white/25" : "border-[1.5px] border-gray-300"
                       }`}
                     >
                       {isChecked && <CheckIcon className="w-3 h-3 text-white" />}
-                    </div>
+                    </span>
                     <span className={`text-sm leading-tight ${isChecked ? "font-semibold" : "font-medium"}`}>{member}</span>
-                  </div>
+                  </button>
                 )
               })}
             </div>
@@ -335,21 +219,21 @@ const AttendanceCheck = () => {
         {/* 하단 바 */}
         <div className="fixed bottom-0 left-0 right-0 px-5 pb-6 pt-3 flex items-center gap-3 bg-[#FFFCF6]/90 backdrop-blur-sm">
           <div className="flex-1 bg-[#5B4FCF] rounded-2xl px-5 py-3 flex flex-col justify-center min-h-[64px]">
-            <span className="text-white/70 text-xs font-medium">전체 출석</span>
+            <span className="text-white/70 text-xs font-medium" role="status">{saving ? "저장 중…" : "전체 출석"}</span>
             <div className="flex items-baseline gap-1.5 mt-0.5">
               <span className="text-white text-[28px] font-bold leading-none">{attendanceMember}</span>
               <span className="text-white/50 text-lg leading-none">/ {totalMember}</span>
             </div>
           </div>
           <button
-            onClick={handleAdultPlusMember}
-            className="w-[60px] h-[64px] bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-100 active:scale-95 transition-transform"
+            disabled={disabled} onClick={handleAdultPlusMember}
+            className="w-[60px] h-[64px] bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-100 enabled:active:scale-95 disabled:opacity-40 transition-transform"
           >
             <PlusIcon className="w-6 h-6 text-gray-700" />
           </button>
           <button
-            onClick={handleAdultMinusMember}
-            className="w-[60px] h-[64px] bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-100 active:scale-95 transition-transform"
+            disabled={disabled || adultCount === 0} onClick={handleAdultMinusMember}
+            className="w-[60px] h-[64px] bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-100 enabled:active:scale-95 disabled:opacity-40 transition-transform"
           >
             <MinusIcon className="w-6 h-6 text-gray-700" />
           </button>

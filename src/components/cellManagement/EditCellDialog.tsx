@@ -1,20 +1,17 @@
-import dayjs from "dayjs"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
-import { updateCellApi, deleteCellApi } from "../../api/mcyMemberApi"
-import { renameCellInAttendanceApi } from "../../api/mcyAttendanceDataApi"
-import { McyMember } from "../../types/McyMember"
-import { CELL_COLORS } from "./CellCard"
+import type { McyMember, SaveRoster } from "../../types/McyMember"
+import { CELL_COLORS } from "../../constants/cellColors"
 
 interface Props {
   open: boolean
   onClose: () => void
   cell: McyMember | null
   cells: McyMember[]
-  onSuccess: () => void
+  onSave: SaveRoster
 }
 
-const EditCellDialog = ({ open, onClose, cell, cells, onSuccess }: Props) => {
+const EditCellDialog = ({ open, onClose, cell, cells, onSave }: Props) => {
   const [cellName, setCellName] = useState("")
   const [selectedColor, setSelectedColor] = useState(CELL_COLORS[0])
   const [loading, setLoading] = useState(false)
@@ -40,13 +37,8 @@ const EditCellDialog = ({ open, onClose, cell, cells, onSuccess }: Props) => {
       return
     }
     try {
-      await updateCellApi(cell.cell, { cell: trimmedName, color: selectedColor })
-      if (trimmedName !== cell.cell) {
-        const currentSunday = dayjs().day(0).format("YYYY-MM-DD")
-        await renameCellInAttendanceApi(cell.cell, trimmedName, currentSunday)
-      }
+      if (!await onSave({ type: "editCell", source: cell.cell, name: trimmedName, color: selectedColor })) return
       toast.success("셀이 수정됐습니다.")
-      onSuccess()
       onClose()
     } catch {
       toast.error("수정에 실패했습니다.")
@@ -56,12 +48,12 @@ const EditCellDialog = ({ open, onClose, cell, cells, onSuccess }: Props) => {
   }
 
   const handleDelete = async () => {
-    if (!cell) return
+    if (!cell || cell.members.length) return
+    if (!window.confirm(`‘${cell.cell}’ 셀을 삭제할까요?`)) return
     setLoading(true)
     try {
-      await deleteCellApi(cell.cell)
+      if (!await onSave({ type: "deleteCell", source: cell.cell })) return
       toast.success("셀이 삭제됐습니다.")
-      onSuccess()
       onClose()
     } catch {
       toast.error("삭제에 실패했습니다.")
@@ -73,7 +65,7 @@ const EditCellDialog = ({ open, onClose, cell, cells, onSuccess }: Props) => {
   if (!open || !cell) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={loading ? undefined : onClose}>
       <div
         className="w-full bg-[#FFFCF6] rounded-t-3xl px-5 pt-4 pb-10 flex flex-col gap-6"
         onClick={e => e.stopPropagation()}
@@ -113,11 +105,14 @@ const EditCellDialog = ({ open, onClose, cell, cells, onSuccess }: Props) => {
           </div>
         </div>
 
+        {cell.members.length > 0 && (
+          <p className="text-sm text-gray-600">셀원 {cell.members.length}명을 모두 이동한 후 셀을 삭제할 수 있어요.</p>
+        )}
         <div className="flex items-center gap-3 mt-2">
           <button
             className="text-red-400 font-semibold text-[15px] px-4 py-4 disabled:opacity-50"
             onClick={handleDelete}
-            disabled={loading}
+            disabled={loading || cell.members.length > 0}
           >
             삭제
           </button>
