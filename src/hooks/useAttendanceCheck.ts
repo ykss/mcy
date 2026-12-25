@@ -97,6 +97,7 @@ const useAttendanceCheck = () => {
   return {
     currentDate,
     handlePrevWeek: () => setCurrentDate(currentDate.subtract(7, "day")),
+    canGoNext: currentDate.isBefore(dayjs().day(0), "day"),
     handleNextWeek: () => setCurrentDate(currentDate.add(7, "day")),
     memberList, selectedCell, handleCellChange: setCellName,
     saving, disabled, loading: !attendance && !failed, failed, retry,

@@ -2,10 +2,11 @@ import "./index.css"
 import "./App.css"
 import { hasAdminSession } from "./api/mcyMasterIdApi"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
-import { Login, Main, BirthDay, AttendanceCheck, AttendanceStatus, CellManagement } from "./pages/index"
+import { Login, Main, BirthDay, AttendanceCheck, AttendanceStatus, CellManagement, AnnualAttendance } from "./pages/index"
 import PAGE_PATH from "./constants/path"
 
-const AdminAttendance = () => hasAdminSession() ? <AttendanceCheck /> : <Navigate to={PAGE_PATH.ATTENDANCE_STATUS} replace />
+const AdminAttendance = ({ children }: { children: React.ReactNode }) =>
+  hasAdminSession() ? children : <Navigate to={PAGE_PATH.ATTENDANCE_STATUS} replace />
 
 function App() {
   return (
@@ -14,7 +15,8 @@ function App() {
         <Route path={PAGE_PATH.MAIN} element={<Main />} />
         <Route path={PAGE_PATH.LOGIN} element={<Login />} />
         <Route path={PAGE_PATH.BIRTHDAY} element={<BirthDay />} />
-        <Route path={PAGE_PATH.ATTENDANCE_CHECK} element={<AdminAttendance />} />
+        <Route path={PAGE_PATH.ATTENDANCE_CHECK} element={<AdminAttendance><AttendanceCheck /></AdminAttendance>} />
+        <Route path={PAGE_PATH.ANNUAL_ATTENDANCE} element={<AdminAttendance><AnnualAttendance /></AdminAttendance>} />
         <Route path={PAGE_PATH.ATTENDANCE_STATUS} element={<AttendanceStatus />} />
         <Route path={PAGE_PATH.CELL_MANAGEMENT} element={<CellManagement />} />
       </Routes>

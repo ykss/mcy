@@ -53,7 +53,7 @@ const AttendanceCheck = () => {
   const navigate = useNavigate()
   const [showCellDropdown, setShowCellDropdown] = useState(false)
   const {
-    currentDate, handlePrevWeek, handleNextWeek, memberList, selectedCell, handleCellChange,
+    currentDate, handlePrevWeek, handleNextWeek, canGoNext, memberList, selectedCell, handleCellChange,
     saving, disabled, loading, failed, retry, checkedItems, currentCellCheckedCount, unmatched,
     handleCheckChange, removeRecord, handleAdultPlusMember, handleAdultMinusMember,
     attendanceMember, totalMember, adultCount,
@@ -80,7 +80,7 @@ const AttendanceCheck = () => {
               <span className="text-[28px] font-bold tracking-tight text-gray-800">
                 {currentDate.format("YYYY.MM.DD")}
               </span>
-              <button disabled={saving} onClick={handleNextWeek} className="p-1 rounded-full">
+              <button disabled={saving || !canGoNext} onClick={handleNextWeek} className="p-1 rounded-full disabled:opacity-30">
                 <ChevronRightIcon className="w-5 h-5 stroke-[2.5px] text-gray-500" />
               </button>
             </div>

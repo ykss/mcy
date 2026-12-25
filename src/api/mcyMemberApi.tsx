@@ -1,5 +1,7 @@
 import { hasAdminSession } from "./mcyMasterIdApi"
 import dayjs from "dayjs"
+import { FIRST_ATTENDANCE_YEAR } from "../constants/attendance"
+import { weeklyRosterSnapshot } from "../utils/annualAttendance"
 import { doc, getDoc, runTransaction } from "firebase/firestore"
 import { db } from "../firebase"
 import type { McyMember, RosterChange } from "../types/McyMember"
@@ -37,13 +39,20 @@ export const saveRosterApi = async (previous: McyMember[], change: RosterChange)
       }
       const next = changeRoster(current, change)
       // 이번 주 출석만 현재 편성에 연결하고 과거 출석표는 그대로 둔다.
-      if (change.type !== "addCell" && change.type !== "addMember") {
+      if (change.type !== "addCell") {
         const attendance = (await transaction.get(attendanceRef)).data() as AttendanceStatus | undefined
-        if (attendance?.cellData?.length) {
-          const cellData = syncAttendance(attendance.cellData, current, next)
-          if (JSON.stringify(cellData) !== JSON.stringify(attendance.cellData)) {
-            transaction.update(attendanceRef, { cellData })
+        if (attendance) {
+          const cellData = syncAttendance(attendance.cellData ?? [], current, next)
+          const patch: Partial<AttendanceStatus> = {}
+          if (JSON.stringify(cellData) !== JSON.stringify(attendance.cellData)) patch.cellData = cellData
+          if (dayjs(sunday).year() >= FIRST_ATTENDANCE_YEAR) {
+            const snapshot = weeklyRosterSnapshot(next, cellData)
+            if (attendance.rosterCount !== snapshot.rosterCount ||
+                JSON.stringify(attendance.rosterMemberIds) !== JSON.stringify(snapshot.rosterMemberIds)) {
+              Object.assign(patch, snapshot)
+            }
           }
+          if (Object.keys(patch).length) transaction.update(attendanceRef, patch)
         }
       }
       transaction.set(rosterRef, { mcyMember: next }, { merge: true })
