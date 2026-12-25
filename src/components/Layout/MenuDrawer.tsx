@@ -12,12 +12,13 @@ const MenuDrawer = ({ open, setOpen, navigate }: MenuDrawerProps) => {
   }
 
   const handleNavigate = (path: string) => {
-    navigate(`${path}`)
+    setOpen(false)
+    navigate(path)
   }
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerContent>
+      <DrawerContent className="overflow-y-auto">
         <div className="absolute right-1 top-3 text-black">
           <X className="text-[15px]" onClick={toggleDrawer} />
         </div>
@@ -44,6 +45,17 @@ const MenuDrawer = ({ open, setOpen, navigate }: MenuDrawerProps) => {
               </div>
             </div>
             {admin && (
+              <button
+                className="ml-[10px] flex w-full items-center gap-3 text-left"
+                onClick={() => handleNavigate(PAGE_PATH.ANNUAL_ATTENDANCE)}
+              >
+                <span className="flex w-[30%] justify-center">
+                  <span className="w-[90%] rounded-[22px] border border-black bg-[#F6E4A4] py-3" />
+                </span>
+                <span className="text-[24px] font-semibold">연간 출석률</span>
+              </button>
+            )}
+            {admin && (
               <div className={"ml-[10px]"} onClick={() => handleNavigate(PAGE_PATH.CELL_MANAGEMENT)}>
                 <div className="flex flex-row w-[100%] gap-3">
                   <div className="flex justify-center items-center w-[30%]">
@@ -58,7 +70,7 @@ const MenuDrawer = ({ open, setOpen, navigate }: MenuDrawerProps) => {
           </div>
         </DrawerHeader>
 
-        <DrawerFooter className="flex flex-row justify-end gap-2 mr-[23px] mt-[160px]">
+        <DrawerFooter className="flex flex-row justify-end gap-2 mr-[23px] mt-12">
           <div
             className="font-['Noto_Sans'] font-semibold text-[16px] text-black"
             onClick={() => {
