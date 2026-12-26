@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { Eye, EyeOff } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "react-hot-toast"
 import { useForm } from "react-hook-form"
@@ -14,6 +16,7 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "../componen
 
 const Login = () => {
   const navigate = useNavigate()
+  const [showPassword, setShowPassword] = useState(false)
 
   const form = useForm<MasterAccount>({
     defaultValues: {
@@ -23,6 +26,7 @@ const Login = () => {
   })
 
   const onSubmit = form.handleSubmit(data => {
+    setShowPassword(false)
     masterLogin(data)
   })
 
@@ -76,14 +80,28 @@ const Login = () => {
                 name="password"
                 render={({ field }) => (
                   <FormItem className="w-full h-[60px]">
-                    <FormControl>
-                      <Input
-                        placeholder="비밀번호"
-                        type="password"
-                        className="w-full h-full border-1 border-solid border-black rounded-[17px] bg-[#F0F0F0] text-center text-black focus:border-black focus:outline-none focus:ring-0 focus:ring-transparent focus:shadow-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-transparent focus-visible:shadow-none text-base placeholder:text-base p-0 m-0 box-border ring-0"
-                        {...field}
-                      />
-                    </FormControl>
+                    <div className="relative h-full">
+                      <FormControl>
+                        <Input
+                          placeholder="비밀번호"
+                          aria-label="비밀번호"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          className="w-full h-full border-1 border-solid border-black rounded-[17px] bg-[#F0F0F0] text-center text-black focus:border-black focus:outline-none focus:ring-0 focus:ring-transparent focus:shadow-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-transparent focus-visible:shadow-none text-base placeholder:text-base px-12 py-0 m-0 box-border ring-0"
+                          {...field}
+                        />
+                      </FormControl>
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
+                        className="absolute inset-y-0 right-0 h-full w-12 rounded-2xl border-0 bg-transparent p-0 text-gray-600 hover:bg-transparent hover:text-black focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-600 [&_svg]:size-5"
+                        onMouseDown={event => event.preventDefault()}
+                        onClick={() => setShowPassword(visible => !visible)}
+                      >
+                        {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                      </Button>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
