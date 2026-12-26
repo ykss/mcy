@@ -67,8 +67,8 @@ const useAttendanceCheck = () => {
     }
     setSaving(true)
     try {
-      await updateAttendanceApi(date, updated, attendance, memberList)
-      setData(updated)
+      const saved = await updateAttendanceApi(date, updated, attendance, memberList)
+      setData(saved)
     } catch (error) {
       if (error instanceof AttendanceConflict) retry()
       toast.error(error instanceof Error ? error.message : "출석 저장에 실패했어요.")

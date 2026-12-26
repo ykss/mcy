@@ -20,10 +20,16 @@ export const weeklyRosterSize = (rosterIds: string[], rows: CellData[]) => {
 
 export const weeklyRosterSnapshot = (cells: McyMember[], rows: CellData[]) => {
   const rosterMemberIds = cells.flatMap(cell => cell.members.map(member => member.id))
-  return { rosterMemberIds, rosterCount: weeklyRosterSize(rosterMemberIds, linkAttendance(rows, cells)) }
+  const cellData = linkAttendance(rows, cells)
+  return { cellData, rosterMemberIds, rosterCount: weeklyRosterSize(rosterMemberIds, cellData) }
 }
 
 const validCount = (count: number) => Number.isSafeInteger(count) && count >= 0
+
+export const selectAttendanceMonth = (weeks: { month: number }[], preferred: number | null) => {
+  if (preferred !== null && weeks.some(week => week.month === preferred)) return preferred
+  return weeks[weeks.length - 1]?.month ?? 0
+}
 
 export const annualAttendance = (weeks: WeeklyCount[], year: number, today: string) => {
   const records = weeks.filter(week => {

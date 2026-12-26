@@ -3,7 +3,7 @@ import dayjs from "dayjs"
 import { getAnnualAttendanceApi } from "../api/mcyAttendanceDataApi"
 import { FIRST_ATTENDANCE_YEAR } from "../constants/attendance"
 import type { WeeklyCount } from "../types/CheckedMember"
-import { annualAttendance } from "../utils/annualAttendance"
+import { annualAttendance, selectAttendanceMonth } from "../utils/annualAttendance"
 
 export const useAnnualAttendance = () => {
   const today = dayjs()
@@ -34,14 +34,16 @@ export const useAnnualAttendance = () => {
   }, [year, attempt, actualYear])
 
   const stats = useMemo(() => records && annualAttendance(records, year, date), [records, year, date])
-  const selected = month ?? stats?.weeks[stats.weeks.length - 1]?.month ?? 0
+  const selected = selectAttendanceMonth(stats?.weeks ?? [], month)
   const loadYear = (value: number) => {
     if (value < FIRST_ATTENDANCE_YEAR || value > currentYear) return
     setFailed(false)
     setRecords(null)
-    setMonth(null)
     if (value === year) setAttempt(n => n + 1)
-    else setYear(value)
+    else {
+      setMonth(null)
+      setYear(value)
+    }
   }
 
   return {
