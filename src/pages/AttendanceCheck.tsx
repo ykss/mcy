@@ -1,101 +1,47 @@
+import { Link } from "react-router-dom"
+import { Check, ChevronDown, ChevronRight, Minus, Plus } from "lucide-react"
 import { displayName } from "../utils/cellRoster"
 import useAttendanceCheck from "../hooks/useAttendanceCheck"
-import dayjs from "dayjs"
-import "dayjs/locale/ko"
-import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, UserGroupIcon } from "@heroicons/react/24/outline"
-import { PlusIcon, MinusIcon, CheckIcon } from "@heroicons/react/24/solid"
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
-
 import Layout from "../components/Layout/Layout"
+import { DateSelector } from "../components/attendance/DateSelector"
 import PAGE_PATH from "../constants/path"
 
-const CELL_COLORS = [
-  {
-    cardBg: "bg-[#CCCAF0]",
-    panelBg: "bg-[#D9D7F4]",
-    checkedBg: "bg-[#6664C8]",
-    uncheckedBg: "bg-white",
-    avatarBg: "bg-white",
-    avatarText: "text-[#6664C8]",
-  },
-  {
-    cardBg: "bg-[#C5DFC2]",
-    panelBg: "bg-[#D5E9D3]",
-    checkedBg: "bg-[#5E9E5A]",
-    uncheckedBg: "bg-[#E8F4E7]",
-    avatarBg: "bg-white",
-    avatarText: "text-[#5E9E5A]",
-  },
-  {
-    cardBg: "bg-[#F0E0A0]",
-    panelBg: "bg-[#F7ECC4]",
-    checkedBg: "bg-[#C4A030]",
-    uncheckedBg: "bg-[#FAF4DA]",
-    avatarBg: "bg-white",
-    avatarText: "text-[#C4A030]",
-  },
-  {
-    cardBg: "bg-[#F5C5C5]",
-    panelBg: "bg-[#FAD8D8]",
-    checkedBg: "bg-[#C45050]",
-    uncheckedBg: "bg-[#FFF0F0]",
-    avatarBg: "bg-white",
-    avatarText: "text-[#C45050]",
-  },
-]
-
-const getDayLabel = (date: dayjs.Dayjs) => {
-  return date.day() === 0 ? "주일" : date.locale("ko").format("dddd")
-}
-
 const AttendanceCheck = () => {
-  const navigate = useNavigate()
-  const [showCellDropdown, setShowCellDropdown] = useState(false)
   const {
-    currentDate, handlePrevWeek, handleNextWeek, canGoNext, memberList, selectedCell, handleCellChange,
-    saving, disabled, loading, failed, retry, checkedItems, currentCellCheckedCount, unmatched,
+    currentDate, handlePrevWeek, handleNextWeek, canGoNext, handleThisWeek, cellOptions, selectedCell, handleCellChange,
+    saving, disabled, loading, failed, retry, checkedItems, unmatched,
+    uncheckedOnly, handleFilterChange, visibleMembers, uncheckedCount, lastChecked,
     handleCheckChange, removeRecord, handleAdultPlusMember, handleAdultMinusMember,
     attendanceMember, totalMember, adultCount,
   } = useAttendanceCheck()
 
-  const cellColorIndex = selectedCell
-    ? memberList.findIndex(m => m.cell === selectedCell.cell) % CELL_COLORS.length
-    : 0
-  const cellColors = CELL_COLORS[Math.max(0, cellColorIndex)]
-
-  const handleGoAttendanceStatus = () => navigate(PAGE_PATH.ATTENDANCE_STATUS)
+  const counterButton = "flex size-11 items-center justify-center rounded-full border-0 bg-[#e6f3e2] p-0 text-[#194833] disabled:opacity-40"
 
   return (
-    <div className="w-full min-h-[100dvh] flex flex-col">
-      <Layout>
-        <div className="w-full flex flex-col pb-32">
-          {/* 날짜 헤더 */}
-          <div className="w-full px-5 pt-6 pb-5 flex flex-col items-center gap-1">
-            <span className="text-[11px] text-gray-400 font-medium tracking-widest">출석 체크 · CHECK-IN</span>
-            <div className="flex items-center gap-8 mt-1">
-              <button disabled={saving} onClick={handlePrevWeek} className="p-1 rounded-full">
-                <ChevronLeftIcon className="w-5 h-5 stroke-[2.5px] text-gray-500" />
-              </button>
-              <span className="text-[28px] font-bold tracking-tight text-gray-800">
-                {currentDate.format("YYYY.MM.DD")}
-              </span>
-              <button disabled={saving || !canGoNext} onClick={handleNextWeek} className="p-1 rounded-full disabled:opacity-30">
-                <ChevronRightIcon className="w-5 h-5 stroke-[2.5px] text-gray-500" />
-              </button>
-            </div>
-            <span className="text-sm text-gray-500 mt-0.5">{getDayLabel(currentDate)}</span>
+    <Layout>
+      <div className="min-h-[calc(100dvh-4rem)] bg-[#edf3ee] text-[#15261e]">
+        <main className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-2xl flex-col gap-4 bg-[#fafbf8] px-5 pt-6 pb-[calc(11rem+env(safe-area-inset-bottom))] tracking-tight">
+          <div className="flex items-center justify-between">
+            <h1 className="text-3xl font-extrabold">출석 체크</h1>
+            <Link to={PAGE_PATH.ATTENDANCE_STATUS} className="flex min-h-11 items-center gap-1 rounded-full bg-[#e6f3e2] px-4 text-sm font-semibold text-[#194833] hover:text-[#194833]">
+              전체 현황 <ChevronRight size={17} />
+            </Link>
           </div>
-
-          {loading && <p role="status" className="text-center py-3">출석표를 불러오는 중이에요.</p>}
+          <DateSelector currentSunday={currentDate} onPrevWeek={handlePrevWeek} onNextWeek={handleNextWeek} disabled={saving} canGoNext={canGoNext} onThisWeek={handleThisWeek} />
+          {canGoNext && (
+            <p role="note" className="rounded-xl bg-[#fff2e5] px-4 py-3 text-sm font-medium text-[#804418]">
+              이전 주 출석표예요. 변경 사항은 {currentDate.format("M월 D일")} 기록에 저장돼요.
+            </p>
+          )}
+          {loading && <p role="status" className="py-8 text-center">출석표를 불러오는 중이에요.</p>}
           {failed && (
-            <div role="alert" className="text-center">
+            <div role="alert" className="py-8 text-center">
               출석표를 불러오지 못했어요.
-              <button onClick={retry} className="p-3 font-bold text-[#5B4FCF]">다시 시도</button>
+              <button onClick={retry} className="mx-auto mt-4 block rounded-full border-0 bg-[#194833] px-5 py-3 text-white">다시 시도</button>
             </div>
           )}
           {unmatched.length > 0 && (
-            <div className="mx-5 mb-4 rounded-2xl bg-white p-4">
+            <div className="rounded-2xl bg-[#fff2e5] p-4">
               <h2 className="font-semibold">현재 명단과 연결되지 않은 출석 {unmatched.length}명</h2>
               <p className="text-sm text-gray-600">전체 출석에 포함돼요. 같은 사람을 다시 체크하지 않도록 확인해주세요.</p>
               {unmatched.map(({ cell, name, rowIndex, index }) => (
@@ -103,7 +49,7 @@ const AttendanceCheck = () => {
                   <span>{cell} · {name}</span>
                   <button
                     disabled={disabled}
-                    className="p-3 text-red-700 disabled:opacity-50"
+                    className="border-0 bg-transparent p-3 text-red-700 disabled:opacity-50"
                     onClick={() => {
                       if (window.confirm(`${cell} · ${name} 님의 출석을 취소할까요?`)) removeRecord(rowIndex, index)
                     }}
@@ -115,131 +61,99 @@ const AttendanceCheck = () => {
             </div>
           )}
 
-          {/* 셀 선택 */}
-          <div className="w-full px-5 flex gap-3 relative">
-            <div
-              className={`flex-1 ${cellColors.cardBg} rounded-2xl px-4 py-3.5 flex items-center justify-between cursor-pointer`}
-              onClick={() => setShowCellDropdown(prev => !prev)}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-10 h-10 rounded-xl ${cellColors.avatarBg} ${cellColors.avatarText} flex items-center justify-center font-bold text-xl flex-shrink-0`}
+          {!loading && !failed && (selectedCell ? (
+            <section>
+              <label className="relative mb-4 block">
+                <select
+                  aria-label="셀 선택"
+                  disabled={saving}
+                  value={selectedCell.cell}
+                  onChange={event => handleCellChange(event.target.value)}
+                  className="h-12 w-full appearance-none truncate rounded-2xl border border-solid border-[#dce6dd] bg-white pl-4 pr-10 text-base font-bold text-[#194833]"
                 >
-                  {selectedCell?.cell.charAt(0)}
-                </div>
-                <div>
-                  <div className="font-bold text-gray-800 text-[15px] leading-tight">{selectedCell?.cell}</div>
-                  <div className="text-sm text-gray-500 mt-0.5">
-                    출석 {currentCellCheckedCount} / {selectedCell?.members.length}
-                  </div>
-                </div>
-              </div>
-              <ChevronDownIcon
-                className={`w-5 h-5 text-gray-500 transition-transform duration-200 flex-shrink-0 ${showCellDropdown ? "rotate-180" : ""}`}
-              />
-            </div>
-
-            {/* 전체 버튼 */}
-            <div
-              className={`w-16 ${cellColors.cardBg} rounded-2xl flex flex-col items-center justify-center gap-1 cursor-pointer`}
-              onClick={handleGoAttendanceStatus}
-            >
-              <UserGroupIcon className="w-7 h-7 text-gray-600" />
-              <span className="text-xs text-gray-600 font-medium">전체</span>
-            </div>
-
-            {/* 셀 드롭다운 */}
-            {showCellDropdown && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setShowCellDropdown(false)} />
-                <div className="absolute top-[calc(100%+8px)] left-5 right-5 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
-                  {memberList.map((member, idx) => {
-                    const isSelected = selectedCell?.cell === member.cell
-                    const color = CELL_COLORS[idx % CELL_COLORS.length]
-                    return (
-                      <div
-                        key={member.cell}
-                        className={`px-4 py-3.5 flex items-center gap-3 cursor-pointer transition-colors ${isSelected ? color.cardBg : "hover:bg-gray-50"}`}
-                        onClick={() => {
-                          handleCellChange(member.cell)
-                          setShowCellDropdown(false)
-                        }}
-                      >
-                        <div
-                          className={`w-8 h-8 rounded-lg ${color.cardBg} ${color.avatarText} flex items-center justify-center font-bold text-sm flex-shrink-0`}
-                        >
-                          {member.cell.charAt(0)}
-                        </div>
-                        <span className={`text-gray-800 ${isSelected ? "font-bold" : "font-medium"}`}>{member.cell}</span>
-                        {isSelected && <CheckIcon className="w-4 h-4 ml-auto text-gray-500" />}
-                      </div>
-                    )
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* 멤버 패널 */}
-          <div className={`mx-5 mt-4 ${cellColors.panelBg} rounded-2xl p-4`}>
-            <div className="flex items-center justify-between mb-3 px-0.5">
-              <span className="font-semibold text-gray-700 text-[15px]">{selectedCell?.cell} 명단</span>
-              <div className="flex items-baseline gap-0.5">
-                <span className="font-bold text-gray-700 text-base">{currentCellCheckedCount}</span>
-                <span className="text-gray-400 text-sm"> / {selectedCell?.members.length}</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {selectedCell?.members.map(person => {
-                const member = displayName(selectedCell.members, person)
-                const isChecked = checkedItems.has(person.id)
-                return (
+                  {cellOptions.map(({ cell, checked, size }) => (
+                    <option key={cell} value={cell}>{cell} · 출석 {checked}/{size}명</option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+              </label>
+              <div role="group" aria-label="출석 필터" className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-[#edf3ee] p-1">
+                {[
+                  { label: "전체", count: selectedCell.members.length, pending: false },
+                  { label: "미체크", count: uncheckedCount, pending: true },
+                ].map(({ label, count, pending }) => (
                   <button
-                    key={person.id}
-                    className={`${isChecked ? `${cellColors.checkedBg} text-white` : `${cellColors.uncheckedBg} text-gray-800`} rounded-xl px-3 py-3.5 flex items-center gap-2.5 cursor-pointer transition-all duration-150 enabled:active:scale-[0.97] disabled:cursor-wait disabled:opacity-50`}
-                    disabled={disabled}
-                    aria-pressed={isChecked}
-                    onClick={() => handleCheckChange(person)}
+                    key={label}
+                    aria-pressed={uncheckedOnly === pending}
+                    disabled={saving}
+                    onClick={() => handleFilterChange(pending)}
+                    className="min-h-11 rounded-xl border-0 bg-transparent p-1 text-sm font-semibold text-[#415a4b] aria-pressed:bg-[#194833] aria-pressed:text-white"
                   >
-                    <span
-                      className={`w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 ${
-                        isChecked ? "bg-white/25" : "border-[1.5px] border-gray-300"
-                      }`}
-                    >
-                      {isChecked && <CheckIcon className="w-3 h-3 text-white" />}
-                    </span>
-                    <span className={`text-sm leading-tight ${isChecked ? "font-semibold" : "font-medium"}`}>{member}</span>
+                    {label} {count}명
                   </button>
-                )
-              })}
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 min-[600px]:grid-cols-3">
+                {visibleMembers.map(person => {
+                  const checked = checkedItems.has(person.id)
+                  return (
+                    <button
+                      key={person.id}
+                      aria-pressed={checked}
+                      disabled={disabled}
+                      onClick={() => handleCheckChange(person)}
+                      className="flex min-h-14 items-center gap-2 rounded-2xl border border-solid border-[#dfe7df] bg-white px-3 py-3 text-left font-semibold text-[#263e31] enabled:active:scale-[0.98] disabled:cursor-wait aria-pressed:border-[#194833] aria-pressed:bg-[#194833] aria-pressed:text-white"
+                    >
+                      <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${checked ? "bg-[#ddf5ca] text-[#194833]" : "border border-solid border-[#bdcebf]"}`}>
+                        {checked && <Check size={16} strokeWidth={3} />}
+                      </span>
+                      <span className="break-all">{displayName(selectedCell.members, person)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              {!visibleMembers.length && (
+                <p role="status" className="py-8 text-center text-[#275239]">
+                  {selectedCell.members.length ? "이 셀은 모두 출석했어요." : "등록된 셀원이 없어요."}
+                </p>
+              )}
+            </section>
+          ) : <p className="py-8 text-center">등록된 셀이 없어요.</p>)}
+        </main>
+        {!loading && !failed && (
+          <div className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mx-auto flex w-[calc(100%-2rem)] max-w-lg items-center justify-between rounded-3xl border border-solid border-[#e1e9e1] bg-white px-3 py-3 shadow-[0_4px_22px_#193d2921] tabular-nums">
+            {uncheckedOnly && selectedCell && lastChecked && (
+              <div className="absolute inset-x-0 bottom-full mb-2 flex items-center justify-between gap-2 rounded-2xl bg-[#194833] pl-4 text-sm text-white">
+                <span role="status" className="truncate">{displayName(selectedCell.members, lastChecked)} 출석 완료</span>
+                <button
+                  disabled={disabled}
+                  onClick={() => handleCheckChange(lastChecked)}
+                  className="min-h-11 shrink-0 border-0 bg-transparent px-4 font-bold text-[#ddf5ca]"
+                >
+                  실행 취소
+                </button>
+              </div>
+            )}
+            <div className="pl-1">
+              <span role="status" className="block text-xs font-semibold text-[#52695a]">{saving ? "저장 중…" : `셀원 ${attendanceMember}명`}</span>
+              <strong className="text-lg text-[#194833]">총 {totalMember}명</strong>
+            </div>
+            <div className="flex items-center gap-2">
+              <button aria-label="기타 인원 줄이기" disabled={disabled || adultCount === 0} onClick={handleAdultMinusMember} className={counterButton}>
+                <Minus size={19} />
+              </button>
+              <div className="text-center">
+                <span className="block text-xs text-[#52695a]">기타</span>
+                <strong>{adultCount}명</strong>
+              </div>
+              <button aria-label="기타 인원 늘리기" disabled={disabled} onClick={handleAdultPlusMember} className={counterButton}>
+                <Plus size={19} />
+              </button>
             </div>
           </div>
-        </div>
-
-        {/* 하단 바 */}
-        <div className="fixed bottom-0 left-0 right-0 px-5 pb-6 pt-3 flex items-center gap-3 bg-[#FFFCF6]/90 backdrop-blur-sm">
-          <div className="flex-1 bg-[#5B4FCF] rounded-2xl px-5 py-3 flex flex-col justify-center min-h-[64px]">
-            <span className="text-white/70 text-xs font-medium" role="status">{saving ? "저장 중…" : "전체 출석"}</span>
-            <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="text-white text-[28px] font-bold leading-none">{attendanceMember}</span>
-              <span className="text-white/50 text-lg leading-none">/ {totalMember}</span>
-            </div>
-          </div>
-          <button
-            disabled={disabled} onClick={handleAdultPlusMember}
-            className="w-[60px] h-[64px] bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-100 enabled:active:scale-95 disabled:opacity-40 transition-transform"
-          >
-            <PlusIcon className="w-6 h-6 text-gray-700" />
-          </button>
-          <button
-            disabled={disabled || adultCount === 0} onClick={handleAdultMinusMember}
-            className="w-[60px] h-[64px] bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-100 enabled:active:scale-95 disabled:opacity-40 transition-transform"
-          >
-            <MinusIcon className="w-6 h-6 text-gray-700" />
-          </button>
-        </div>
-      </Layout>
-    </div>
+        )}
+      </div>
+    </Layout>
   )
 }
 

@@ -1,39 +1,42 @@
-import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline"
-import { Button } from "../ui/button"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import dayjs from "dayjs"
 
 interface DateSelectorProps {
   currentSunday: dayjs.Dayjs
+  onThisWeek: () => void
   onPrevWeek: () => void
   onNextWeek: () => void
+  disabled?: boolean
+  canGoNext?: boolean
 }
 
-export const DateSelector = ({ currentSunday, onPrevWeek, onNextWeek }: DateSelectorProps) => {
+export const DateSelector = ({ currentSunday, onPrevWeek, onNextWeek, onThisWeek, disabled, canGoNext = true }: DateSelectorProps) => {
+  const arrow = "flex size-11 shrink-0 items-center justify-center rounded-full border-0 bg-white p-0 text-[#593b80] enabled:hover:bg-[#faf7ff] disabled:opacity-40"
+
   return (
-    <div className="w-full flex flex-col items-center gap-1 py-4">
-      <p className="text-xs text-[#9B9B9B] tracking-widest font-medium">출석 현황 · ATTENDANCE</p>
-      <div className="flex items-center gap-6 mt-1">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={onPrevWeek}
-          className="w-10 h-10 rounded-xl bg-white border border-black/10 shadow-sm text-[#2C2722] hover:bg-white"
-        >
-          <ChevronLeftIcon className="w-4 h-4 stroke-[2px]" />
-        </Button>
-        <p className="text-[clamp(26px,8vw,32px)] font-bold text-[#2C2722] tracking-tight">
-          {currentSunday.format("YYYY.MM.DD")}
-        </p>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={onNextWeek}
-          className="w-10 h-10 rounded-xl bg-white border border-black/10 shadow-sm text-[#2C2722] hover:bg-white"
-        >
-          <ChevronRightIcon className="w-4 h-4 stroke-[2px]" />
-        </Button>
+    <div className="rounded-[22px] bg-[#f1ecfb] px-3 py-4 text-[#593b80]">
+      <div className="flex items-center justify-between">
+        <button aria-label="이전 주" data-html2canvas-ignore disabled={disabled} onClick={onPrevWeek} className={arrow}>
+          <ChevronLeft size={21} />
+        </button>
+        <time dateTime={currentSunday.format("YYYY-MM-DD")} aria-live="polite" className="mx-auto text-center">
+          <span className="block text-xs font-medium text-[#694891]">{currentSunday.year()}년</span>
+          <span className="block text-2xl font-bold tracking-tight">{currentSunday.format("M월 D일")} 주일</span>
+        </time>
+        <button aria-label="다음 주" data-html2canvas-ignore disabled={disabled || !canGoNext} onClick={onNextWeek} className={arrow}>
+          <ChevronRight size={21} />
+        </button>
       </div>
-      <p className="text-xs text-[#9B9B9B] font-medium">주일</p>
+      {!currentSunday.isSame(dayjs().day(0), "day") && (
+        <button
+          data-html2canvas-ignore
+          disabled={disabled}
+          onClick={onThisWeek}
+          className="mx-auto mt-2 block min-h-11 rounded-full border-0 bg-white px-5 py-2 text-sm font-semibold text-[#593b80]"
+        >
+          이번 주
+        </button>
+      )}
     </div>
   )
 }
