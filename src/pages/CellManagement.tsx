@@ -3,30 +3,29 @@ import dayjs from "dayjs"
 import { hasAdminSession } from "../api/mcyMasterIdApi"
 import { Navigate } from "react-router-dom"
 import Layout from "../components/Layout/Layout"
-import useFadeIn from "../hooks/useFadeIn"
-import useCellManagement, { FilterType } from "../hooks/useCellManagement"
+import { ArrowRight, Plus, Search, UserPlus } from "lucide-react"
+import useCellManagement, { type FilterType } from "../hooks/useCellManagement"
 import PAGE_PATH from "../constants/path"
 import CellManagementStats from "../components/cellManagement/CellManagementStats"
-import type { CellMember } from "../types/CellMember"
 import CellCard from "../components/cellManagement/CellCard"
 import MemberRow from "../components/cellManagement/MemberRow"
 import AddCellDialog from "../components/cellManagement/AddCellDialog"
-import AddMemberDialog from "../components/cellManagement/AddMemberDialog"
-import EditMemberDialog from "../components/cellManagement/EditMemberDialog"
+import MemberDialog from "../components/cellManagement/MemberDialog"
 import EditCellDialog from "../components/cellManagement/EditCellDialog"
 import MoveMembersDialog from "../components/cellManagement/MoveMembersDialog"
 
 const CellManagement = () => hasAdminSession() ? <RosterPage /> : <Navigate to={PAGE_PATH.MAIN} replace />
 
+const filters: FilterType[] = ["전체", "사역자", "군인", "임원 & 리더"]
+
 const RosterPage = () => {
-  const ref = useFadeIn(0)
   const year = dayjs().year()
   const {
     cells,
-    filteredCells,
+    filteredCells, filtering, resetFilters,
     activeFilter,
     setActiveFilter,
-    expandedCells,
+    expandedCells, allExpanded, toggleAllCells,
     addCellOpen, setAddCellOpen,
     addMemberOpen, setAddMemberOpen,
     editTarget, setEditTarget,
@@ -41,136 +40,122 @@ const RosterPage = () => {
     status, query, setQuery, save,
   } = useCellManagement()
 
-  const renderMember = (cellName: string, member: CellMember) => {
-    const group = cells.find(c => c.cell === cellName)?.members ?? []
-    const label = displayName(group, member)
-    return (
-      <MemberRow
-        key={member.id}
-        label={label}
-        member={member}
-        checked={checkedMembers.get(cellName)?.has(member.id)}
-        onCheck={() => toggleMemberCheck(cellName, member.id)}
-        onEditClick={() => setEditTarget({ cellName, member })}
-      />
-    )
-  }
+  const visibleCount = filteredCells.reduce((sum, item) => sum + item.visibleMembers.length, 0)
+  const action = "flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-solid px-3 py-2 text-sm font-semibold disabled:opacity-45"
 
   return (
-    <div className="w-full min-h-[100dvh] flex flex-col">
-      <Layout>
-        <section ref={ref} className="w-full flex flex-col px-5 pt-6 pb-32 gap-6">
-          <div data-fade data-delay="0" className="flex items-start justify-between">
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] text-gray-400 font-medium tracking-widest">
-                셀 편성 · ORGANIZE
-              </span>
-              <h1 className="text-[28px] font-bold tracking-tight text-gray-800">셀·셀원 관리</h1>
+    <Layout>
+      <main className="min-h-[calc(100dvh-4rem)] bg-[#edf3ee] text-[#15261e]">
+        <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-2xl flex-col gap-4 bg-[#fafbf8] px-5 pt-6 pb-[calc(8rem+env(safe-area-inset-bottom))] tracking-tight">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+            <h1 className="text-[clamp(1.55rem,7vw,1.875rem)] font-extrabold">셀·셀원 관리</h1>
+            <span className="rounded-full bg-[#f1ecfb] px-3 py-1.5 text-sm font-semibold text-[#65458b]">{year}년 편성</span>
+          </div>
+          {status === "loading" && <p role="status" className="py-10 text-center">명단을 불러오는 중이에요.</p>}
+          {status === "error" && (
+            <div role="alert" className="py-10 text-center">
+              명단을 불러오지 못했어요.
+              <button onClick={fetchCells} className="mx-auto mt-4 block rounded-full border-0 bg-[#194833] px-5 py-3 text-white">다시 시도</button>
             </div>
-            <span className="mt-1 px-4 py-1.5 rounded-full bg-[#5B4FCF] text-white text-sm font-semibold">
-              {year} 편성
-            </span>
-          </div>
-
-          <div data-fade data-delay="100">
-            <CellManagementStats cells={cells} />
-          </div>
-
-          <div data-fade data-delay="200" className="flex flex-col gap-2">
-            <div className="flex gap-3">
-              <button
-                className="flex-1 disabled:opacity-50 bg-[#5B4FCF] text-white font-bold py-4 rounded-2xl text-[15px]"
-                disabled={!cells.length}
-                onClick={() => setAddMemberOpen(true)}
-              >
-                + 셀원 추가
-              </button>
-              <button
-                className="flex-1 disabled:opacity-50 bg-white border border-black/10 text-gray-700 font-bold py-4 rounded-2xl text-[15px]"
-                disabled={status !== "ready"}
-                onClick={() => setAddCellOpen(true)}
-              >
-                + 셀 추가
-              </button>
-            </div>
-            <input
-              type="search"
-              aria-label="셀원 이름 검색"
-              placeholder="셀원 이름 검색"
-              value={query}
-              onChange={event => setQuery(event.target.value)}
-              className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-base focus:border-[#5B4FCF]"
-            />
-          </div>
-
-          <div data-fade data-delay="250" className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-            {(['전체', '사역자', '군인', '임원 & 리더'] as FilterType[]).map(f => (
-              <button
-                key={f}
-                onClick={() => setActiveFilter(f)}
-                className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-semibold border transition-all ${
-                  activeFilter === f
-                    ? 'bg-[#5B4FCF] text-white border-[#5B4FCF]'
-                    : 'bg-white text-gray-600 border-black/10'
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-
-          <div data-fade data-delay="300" className="flex flex-col gap-3">
-            {status === "loading" && <p role="status">명단을 불러오는 중이에요.</p>}
-            {status === "error" && (
-              <div role="alert" className="text-center">
-                명단을 불러오지 못했어요.
-                <button onClick={fetchCells} className="p-3 font-bold text-[#5B4FCF]">다시 시도</button>
+          )}
+          {status === "ready" && (
+            <>
+              <CellManagementStats cells={cells} />
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  className={`${action} border-[#194833] bg-[#194833] text-white`}
+                  disabled={!cells.length}
+                  onClick={() => setAddMemberOpen(true)}
+                >
+                  <UserPlus size={18} />셀원 추가
+                </button>
+                <button className={`${action} border-[#cedfd1] bg-white text-[#194833]`} onClick={() => setAddCellOpen(true)}>
+                  <Plus size={18} />셀 추가
+                </button>
               </div>
-            )}
-            {status === "ready" && !filteredCells.length && (
-              <p className="py-6 text-center text-gray-600">{cells.length ? "조건에 맞는 셀원이 없어요." : "먼저 셀을 추가해주세요."}</p>
-            )}
-            {activeFilter === '전체' && !query.trim()
-              ? filteredCells.map((cell, index) => (
-                  <CellCard
-                    key={cell.cell}
-                    cell={cell}
-                    index={index}
-                    isExpanded={expandedCells.has(cell.cell)}
-                    onToggle={() => toggleCell(cell.cell)}
-                    onSettingsClick={() => setEditCellTarget(cell)}
-                  >
-                    {cell.members.map(member => renderMember(cell.cell, member))}
-                  </CellCard>
-                ))
-              : filteredCells.map(cell => (
-                  <div key={cell.cell} className="rounded-2xl border border-black/5 bg-white">
-                    <h2 className="px-4 pt-4 text-sm font-bold text-gray-600">{cell.cell} · {cell.members.length}명</h2>
-                    {cell.members.map(member => renderMember(cell.cell, member))}
+              {!cells.length ? (
+                <p className="py-10 text-center text-[#506658]">먼저 셀을 추가해주세요.</p>
+              ) : (
+                <>
+                  <div className="relative mt-1">
+                    <Search aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-[#587062]" size={19} />
+                    <input
+                      type="search"
+                      aria-label="셀 이름 또는 셀원 이름 검색"
+                      placeholder="셀 이름 또는 셀원 이름 검색"
+                      value={query}
+                      onChange={event => setQuery(event.target.value)}
+                      className="h-12 w-full rounded-2xl border border-solid border-[#e2ebe1] bg-[#eef4ed] pl-11 pr-3 text-base text-[#194833] placeholder:text-[#56685c] focus:outline-[#194833]"
+                    />
                   </div>
-                ))
-            }
-          </div>
-        </section>
-      </Layout>
+                  <div role="group" aria-label="역할 필터" className="grid grid-cols-[1fr_1.1fr_1fr_1.65fr] gap-1.5">
+                    {filters.map(filter => (
+                      <button
+                        key={filter}
+                        onClick={() => setActiveFilter(filter)}
+                        aria-pressed={activeFilter === filter}
+                        className="min-h-11 rounded-full border-0 bg-[#edf3ee] p-0 text-sm font-semibold text-[#43584b] aria-pressed:bg-[#194833] aria-pressed:text-white"
+                      >
+                        {filter}
+                      </button>
+                    ))}
+                  </div>
+                  <section aria-labelledby="cell-list">
+                    <div className="mb-2 flex min-h-11 items-center justify-between">
+                      <h2 id="cell-list" className="text-xl font-bold">
+                        {filtering ? "검색 결과" : "셀 목록"}{" "}
+                        <span aria-live="polite" className="text-base text-[#576e60]">{filtering ? `${visibleCount}명` : cells.length}</span>
+                      </h2>
+                      <button
+                        className="min-h-11 border-0 bg-transparent px-1 text-sm font-semibold text-[#28553d]"
+                        onClick={filtering ? resetFilters : toggleAllCells}
+                      >
+                        {filtering ? "조건 초기화" : allExpanded ? "모두 접기" : "모두 펼치기"}
+                      </button>
+                    </div>
+                    {!filteredCells.length && <p role="status" className="py-8 text-center text-[#52695a]">조건에 맞는 셀원이 없어요.</p>}
+                    <div className="grid gap-3">
+                      {filteredCells.map(({ cell, index, visibleMembers }) => (
+                        <CellCard
+                          key={cell.cell}
+                          cell={cell}
+                          index={index}
+                          isExpanded={expandedCells.has(cell.cell)}
+                          filtering={filtering}
+                          visibleCount={visibleMembers.length}
+                          selectedCount={checkedMembers.get(cell.cell)?.size ?? 0}
+                          onToggle={() => toggleCell(cell.cell)}
+                          onSettingsClick={() => setEditCellTarget(cell)}
+                        >
+                          {visibleMembers.map(member => (
+                            <MemberRow
+                              key={member.id}
+                              label={displayName(cell.members, member)}
+                              member={member}
+                              checked={checkedMembers.get(cell.cell)?.has(member.id)}
+                              onCheck={() => toggleMemberCheck(cell.cell, member.id)}
+                              onEditClick={() => setEditTarget({ cellName: cell.cell, member })}
+                            />
+                          ))}
+                        </CellCard>
+                      ))}
+                    </div>
+                  </section>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </main>
 
       {totalChecked > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 px-5 pb-8 pt-3 bg-[#FFFCF6]/95 backdrop-blur-sm border-t border-black/5 flex items-center gap-3 z-40">
-          <div className="flex-1">
-            <p className="text-[15px] font-bold text-gray-800">{totalChecked}명 선택됨</p>
-            <p className="text-xs text-gray-400">다른 셀로 이동할 수 있어요</p>
-          </div>
-          <button
-            className="px-5 py-3 rounded-2xl bg-white border border-black/10 text-gray-600 font-semibold text-sm"
-            onClick={clearChecked}
-          >
+        <div className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[calc(100%-2rem)] max-w-lg items-center gap-2 rounded-3xl border border-solid border-[#dce6dd] bg-white p-3 shadow-[0_4px_22px_#193d2921]">
+          <strong role="status" className="mr-auto pl-1 text-[#194833]">{totalChecked}명 선택</strong>
+          <button className="min-h-11 rounded-2xl border-0 bg-[#edf3ee] px-3 text-sm font-semibold text-[#385543]" onClick={clearChecked}>
             취소
           </button>
-          <button
-            className="px-5 py-3 rounded-2xl bg-[#5B4FCF] text-white font-bold text-sm"
-            onClick={() => setMoveOpen(true)}
-          >
-            이동하기
+          <button className="flex min-h-11 items-center gap-1.5 rounded-2xl border-0 bg-[#194833] px-4 text-sm font-bold text-white" onClick={() => setMoveOpen(true)}>
+            이동하기 <ArrowRight size={17} />
           </button>
         </div>
       )}
@@ -181,20 +166,17 @@ const RosterPage = () => {
         cells={cells}
         onSave={save}
       />
-      <AddMemberDialog
-        open={addMemberOpen}
-        onClose={() => setAddMemberOpen(false)}
-        cells={cells}
-        onSave={save}
-      />
-      <EditMemberDialog
-        open={!!editTarget}
-        onClose={() => setEditTarget(null)}
-        member={editTarget?.member ?? null}
-        cellName={editTarget?.cellName ?? ""}
-        cells={cells}
-        onSave={save}
-      />
+      {(addMemberOpen || editTarget) && (
+        <MemberDialog
+          target={editTarget}
+          onClose={() => {
+            setAddMemberOpen(false)
+            setEditTarget(null)
+          }}
+          cells={cells}
+          onSave={save}
+        />
+      )}
       <EditCellDialog
         open={!!editCellTarget}
         onClose={() => setEditCellTarget(null)}
@@ -202,14 +184,15 @@ const RosterPage = () => {
         cells={cells}
         onSave={save}
       />
-      <MoveMembersDialog
-        open={moveOpen}
-        onClose={() => setMoveOpen(false)}
-        checkedMembers={checkedMembers}
-        cells={cells}
-        onSave={save}
-      />
-    </div>
+      {moveOpen && (
+        <MoveMembersDialog
+          onClose={() => setMoveOpen(false)}
+          checkedMembers={checkedMembers}
+          cells={cells}
+          onSave={save}
+        />
+      )}
+    </Layout>
   )
 }
 

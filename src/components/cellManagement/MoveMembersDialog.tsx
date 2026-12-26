@@ -1,26 +1,27 @@
+import { Check } from "lucide-react"
+import { displayName } from "../../utils/cellRoster"
+import RosterDialog from "./RosterDialog"
 import toast from "react-hot-toast"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import type { McyMember, SaveRoster } from "../../types/McyMember"
 import { CELL_COLORS } from "../../constants/cellColors"
 
 interface Props {
-  open: boolean
   onClose: () => void
   checkedMembers: Map<string, Set<string>>
   cells: McyMember[]
   onSave: SaveRoster
 }
 
-const MoveMembersDialog = ({ open, onClose, checkedMembers, cells, onSave }: Props) => {
+const MoveMembersDialog = ({ onClose, checkedMembers, cells, onSave }: Props) => {
   const [selectedTarget, setSelectedTarget] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
-    if (open) setSelectedTarget(null)
-  }, [open])
-
-  const totalCount = Array.from(checkedMembers.values()).reduce((acc, s) => acc + s.size, 0)
-  const sourceCells = Array.from(checkedMembers.keys())
+  const ids = Array.from(checkedMembers.values()).flatMap(group => Array.from(group))
+  const totalCount = ids.length
+  const destinations = cells.flatMap((cell, index) =>
+    checkedMembers.has(cell.cell) ? [] : [{ cell, color: cell.color || CELL_COLORS[index % CELL_COLORS.length] }]
+  )
 
   const handleMove = async () => {
     if (!selectedTarget) {
@@ -29,9 +30,8 @@ const MoveMembersDialog = ({ open, onClose, checkedMembers, cells, onSave }: Pro
     }
     setLoading(true)
     try {
-      const ids = Array.from(checkedMembers.values()).flatMap(group => Array.from(group))
       if (!await onSave({ type: "move", target: selectedTarget, ids })) return
-      toast.success(`${totalCount}명을 이동했습니다.`)
+      toast.success(`${totalCount}명을 이동했습니다.`, { id: "roster-saved" })
       onClose()
     } catch {
       toast.error("이동에 실패했습니다.")
@@ -40,61 +40,40 @@ const MoveMembersDialog = ({ open, onClose, checkedMembers, cells, onSave }: Pro
     }
   }
 
-  if (!open) return null
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={loading ? undefined : onClose}>
-      <div
-        className="w-full bg-[#FFFCF6] rounded-t-3xl max-h-[90dvh] overflow-y-auto px-5 pt-4 pb-10 flex flex-col gap-6"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex justify-center">
-          <div className="w-10 h-1 rounded-full bg-gray-300" />
-        </div>
-
-        <div>
-          <h2 className="text-[22px] font-bold text-gray-800">셀 이동</h2>
-          <p className="text-sm text-gray-400 mt-0.5">
-            {totalCount}명을 이동할 셀을 선택하세요
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          {cells.length === sourceCells.length && <p>이동할 셀이 없어요. 선택을 줄이거나 셀을 추가해주세요.</p>}
-          {cells
-            .filter(c => !sourceCells.includes(c.cell))
-            .map((c, index) => {
-              const color = c.color || CELL_COLORS[index % CELL_COLORS.length]
-              const isSelected = selectedTarget === c.cell
-              return (
-                <button
-                  key={c.cell}
-                  className="flex items-center gap-3 px-4 py-3.5 rounded-2xl border-2 transition-all text-left"
-                  style={{
-                    backgroundColor: isSelected ? color : "#FFFFFF",
-                    borderColor: isSelected ? "#5B4FCF" : "#F0F0F0",
-                  }}
-                  onClick={() => setSelectedTarget(c.cell)}
-                >
-                  <div className="w-4 h-4 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                  <span className="font-semibold text-gray-800">{c.cell}</span>
-                  <span className="text-sm text-gray-400 ml-auto">
-                    {c.members?.length ?? 0}명
-                  </span>
-                </button>
-              )
-            })}
-        </div>
-
-        <button
-          className="w-full bg-[#5B4FCF] text-white font-bold py-4 rounded-2xl text-[16px] disabled:opacity-50"
-          onClick={handleMove}
-          disabled={loading || !selectedTarget}
-        >
-          {loading ? "이동 중..." : "이동하기"}
-        </button>
+    <RosterDialog title="셀 이동" description={`${totalCount}명을 이동할 셀을 선택해주세요.`} loading={loading} onClose={onClose}>
+      <ul className="m-0 grid list-none gap-2 rounded-2xl bg-[#e7f2e5] p-4 text-sm text-[#194833]">
+        {cells.filter(({ cell }) => checkedMembers.has(cell)).map(({ cell, members }) => (
+          <li key={cell} className="break-all">
+            <strong>{cell} · </strong>
+            {members.filter(member => checkedMembers.get(cell)?.has(member.id)).map(member => displayName(members, member)).join(", ")}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-col gap-2">
+        {!destinations.length && <p>이동할 셀이 없어요. 선택을 줄이거나 셀을 추가해주세요.</p>}
+        {destinations.map(({ cell, color }) => (
+          <button
+            key={cell.cell}
+            aria-pressed={selectedTarget === cell.cell}
+            className="flex min-h-14 items-center gap-3 rounded-2xl border border-solid border-[#dce6dd] bg-white px-4 text-left text-[#194833] aria-pressed:border-[#194833] aria-pressed:bg-[#eaf3e8]"
+            onClick={() => setSelectedTarget(cell.cell)}
+          >
+            <span className="size-5 shrink-0 rounded-lg" style={{ backgroundColor: color }} />
+            <span className="break-all font-semibold">{cell.cell}</span>
+            <span className="ml-auto shrink-0 text-sm">{cell.members.length}명</span>
+            {selectedTarget === cell.cell && <Check size={18} className="shrink-0" />}
+          </button>
+        ))}
       </div>
-    </div>
+      <button
+        className="min-h-12 rounded-2xl border-0 bg-[#194833] font-bold text-white disabled:opacity-50"
+        onClick={handleMove}
+        disabled={loading || !selectedTarget}
+      >
+        {loading ? "이동 중…" : "이동하기"}
+      </button>
+    </RosterDialog>
   )
 }
 

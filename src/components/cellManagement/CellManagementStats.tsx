@@ -1,4 +1,4 @@
-import { McyMember } from "../../types/McyMember"
+import type { McyMember } from "../../types/McyMember"
 
 interface Props {
   cells: McyMember[]
@@ -25,17 +25,14 @@ const CellManagementStats = ({ cells }: Props) => {
   ]
 
   return (
-    <div className="grid grid-cols-4 gap-2">
+    <dl className="m-0 grid grid-cols-4 rounded-[22px] bg-[#e5f1e4] py-4 text-center text-[#194833] tabular-nums">
       {stats.map(({ label, value }) => (
-        <div
-          key={label}
-          className="bg-white rounded-2xl py-3 px-2 flex flex-col items-center gap-1 border border-black/5"
-        >
-          <span className="text-[22px] font-bold text-gray-800">{value}</span>
-          <span className="text-[11px] text-gray-400">{label}</span>
+        <div key={label} className="border-0 border-solid border-[#cbdcca] [&+div]:border-l">
+          <dt className="text-xs font-medium text-[#455f50]">{label}</dt>
+          <dd className="m-0 mt-1 text-2xl font-bold leading-7">{value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   )
 }
 

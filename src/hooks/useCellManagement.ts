@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import toast from "react-hot-toast"
 import { getMcyMemberApi, saveRosterApi } from "../api/mcyMemberApi"
 import type { McyMember, SaveRoster } from "../types/McyMember"
-import { CellMember } from "../types/CellMember"
+import type { CellMember } from "../types/CellMember"
 
 export type FilterType = '전체' | '사역자' | '군인' | '임원 & 리더'
 
@@ -33,21 +33,26 @@ const useCellManagement = () => {
     fetchCells()
   }, [])
 
+  const filtering = activeFilter !== "전체" || Boolean(query.trim())
   const filteredCells = useMemo(() => {
     const search = query.trim().toLowerCase()
-    if (activeFilter === "전체" && !search) return cells
-    return cells
-      .map(cell => ({
-        ...cell,
-        members: (cell.members ?? []).filter(m => {
-          if (!m.name.toLowerCase().includes(search)) return false
-          if (activeFilter === "전체") return true
-          if (activeFilter === '임원 & 리더') return m.roles.some(r => r === '임원' || r === '리더')
-          return m.roles.includes(activeFilter)
-        }),
-      }))
-      .filter(cell => cell.members.length > 0)
+    return cells.flatMap((cell, index) => {
+      const matchesCell = cell.cell.toLowerCase().includes(search)
+      const visibleMembers = cell.members.filter(member => {
+        if (!matchesCell && !member.name.toLowerCase().includes(search)) return false
+        if (activeFilter === "전체") return true
+        if (activeFilter === "임원 & 리더") return member.roles.some(role => role === "임원" || role === "리더")
+        return member.roles.includes(activeFilter)
+      })
+      if (!visibleMembers.length && !(matchesCell && activeFilter === "전체")) return []
+      return [{ cell, index, visibleMembers }]
+    })
   }, [cells, activeFilter, query])
+
+  const resetFilters = () => {
+    setQuery("")
+    setActiveFilter("전체")
+  }
 
   const totalChecked = Array.from(checkedMembers.values()).reduce((acc, s) => acc + s.size, 0)
 
@@ -71,24 +76,44 @@ const useCellManagement = () => {
 
   const clearChecked = () => setCheckedMembers(new Map())
 
+  const allExpanded = cells.length > 0 && cells.every(cell => expandedCells.has(cell.cell))
+  const toggleAllCells = () => {
+    setExpandedCells(allExpanded ? new Set() : new Set(cells.map(cell => cell.cell)))
+  }
+
+  const renameSelectedCell = (source: string, name: string) => {
+    setCheckedMembers(prev => {
+      const selected = prev.get(source)
+      if (!selected) return prev
+      const next = new Map(prev)
+      next.delete(source)
+      next.set(name, selected)
+      return next
+    })
+  }
+
   const save: SaveRoster = async change => {
     try {
       const updated = await saveRosterApi(cells, change)
       setCells(updated)
-      clearChecked()
       if ("target" in change) {
-        setQuery("")
-        setActiveFilter("전체")
+        clearChecked()
+        resetFilters()
         setExpandedCells(prev => new Set(prev).add(change.target))
       } else if (change.type === "editCell" || change.type === "deleteCell") {
+        if (change.type === "editCell" && change.source !== change.name) {
+          renameSelectedCell(change.source, change.name)
+          if (query.trim()) resetFilters()
+        }
         setExpandedCells(prev => {
           const next = new Set(prev)
           if (next.delete(change.source) && change.type === "editCell") next.add(change.name)
           return next
         })
+      } else if (change.type === "deleteMember") {
+        clearChecked()
       } else if (change.type === "addCell") {
-        setQuery("")
-        setActiveFilter("전체")
+        resetFilters()
       }
       return true
     } catch (error) {
@@ -99,10 +124,11 @@ const useCellManagement = () => {
 
   return {
     cells,
-    filteredCells,
+    filteredCells, filtering, resetFilters,
     activeFilter,
     setActiveFilter,
     expandedCells,
+    allExpanded, toggleAllCells,
     addCellOpen,
     setAddCellOpen,
     addMemberOpen,
