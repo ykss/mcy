@@ -1,6 +1,6 @@
 import { doc, getDoc } from "firebase/firestore"
 import { db } from "../firebase"
-import { BirthdayInfo } from "../types/BirthdayInfo"
+import type { BirthdayInfo } from "../types/BirthdayInfo"
 
 const McyBirthdayApi = async (): Promise<BirthdayInfo[]> => {
   try {
@@ -8,14 +8,14 @@ const McyBirthdayApi = async (): Promise<BirthdayInfo[]> => {
     const docRef = doc(db, "birthDay", "BirthDayList")
     const docSnap = await getDoc(docRef)
 
-    if (docSnap.exists()) {
-      // 문서에서 birthDayInfo 배열을 가져오기
-      const birthdayList = docSnap.data().birthDayInfo
-      return birthdayList ? birthdayList.sort((a: BirthdayInfo, b: BirthdayInfo) => a.date.localeCompare(b.date)) : []
-    } else {
-      console.log("No such document!")
-      return []
-    }
+    if (!docSnap.exists()) return []
+    const entries: unknown = docSnap.data().birthDayInfo
+    if (entries == null) return []
+    if (!Array.isArray(entries)) throw new Error("생일 명단 형식을 확인해주세요.")
+
+    return entries.filter((entry): entry is BirthdayInfo =>
+      typeof entry?.date === "string" && typeof entry.name === "string" && entry.name.trim().length > 0
+    )
   } catch (error) {
     console.error("문서 가져오기 에러: ", error)
     throw error

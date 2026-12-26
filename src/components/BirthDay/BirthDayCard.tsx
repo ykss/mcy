@@ -1,36 +1,25 @@
-import dayjs from "dayjs"
+import { PartyPopper } from "lucide-react"
 
-const calendar = "/birthday/calendar.svg"
-
-const BirthDayCard = ({ name, date }: { name: string; date: string }) => {
-  const [month, day] = date.split("-")
-  const dayNum = day ? day.replace(/^0/, "") : ""
-  const safeDate = month && day ? `2000-${month.padStart(2, "0")}-${day.padStart(2, "0")}` : ""
-  const weekDay = safeDate ? dayjs(safeDate).format("ddd") : ""
-
-  return (
-    <div className="w-full h-[22vw] xs:h-[22vw] sm:h-[23vw] lg:h-[24vw] bg-white flex flex-row items-center justify-start rounded-[13px] border border-solid border-[#E5E5E5] overflow-hidden box-border">
-      {/* 왼쪽 라인 */}
-      <div className="w-[3vw] h-full bg-[#F3C5C5]  "></div>
-      {/* 내용 */}
-      <div className="w-full h-full p-[3.5vw] box-border flex flex-col justify-between">
-        {/* 상단: 날짜 */}
-        <div className="w-full h-[25%] flex flex-row items-center justify-between">
-          <div className="flex flex-row items-center justify-start gap-[1.5vw]">
-            <div className="w-[4.5vw] h-[4.5vw]">
-              <img src={calendar} alt="calendar" className="w-full" />
-            </div>
-            <div className="text-[clamp(11px,3.2vw,14px)] font-semibold text-gray-700">{dayNum}일</div>
-          </div>
-          <div className="text-[#999999] text-[clamp(11px,3.2vw,14px)]">{weekDay}</div>
-        </div>
-        {/* 하단: 이름 */}
-        <div className="w-full h-[50%] flex flex-row items-center justify-start box-border">
-          <div className="text-[clamp(15px,4.8vw,20px)] font-bold text-gray-800">{name}</div>
-        </div>
-      </div>
-    </div>
-  )
+interface BirthDayCardProps {
+  name: string
+  day: number
+  weekday: string
+  isToday: boolean
 }
+
+const BirthDayCard = ({ name, day, weekday, isToday }: BirthDayCardProps) => (
+  <li className={`flex items-center gap-4 rounded-[20px] border border-solid p-3.5 shadow-[0_3px_10px_#24433109] ${isToday ? "border-[#b9d9bb] bg-[#eaf5e7]" : "border-[#e5eae5] bg-white"}`}>
+    <div className={`flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl font-bold ${isToday ? "bg-[#194833] text-white" : "bg-[#fdf0f1] text-[#8a3e50]"}`}>
+      <span className="text-xl leading-6">{day}일</span>
+      {weekday && <span className="text-xs font-medium">{weekday}요일</span>}
+    </div>
+    <span className="min-w-0 break-all text-lg font-bold">{name}</span>
+    {isToday && (
+      <span className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-2 text-sm font-bold text-[#194833]">
+        <PartyPopper size={16} aria-hidden />오늘
+      </span>
+    )}
+  </li>
+)
 
 export default BirthDayCard
