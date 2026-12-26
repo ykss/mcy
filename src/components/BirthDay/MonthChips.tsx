@@ -1,21 +1,16 @@
-const MonthChips = ({ selectedMonth, onSelect }: { selectedMonth: number; onSelect: (month: number) => void }) => {
-  return (
-    <div className="w-full flex flex-col gap-3">
-      <div className="text-[clamp(14px,4vw,18px)] font-bold">월 선택</div>
-      <div className="grid grid-cols-6 gap-2">
-        {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
-          <button
-            key={month}
-            onClick={() => onSelect(month)}
-            className={`w-full aspect-square rounded-xl text-[clamp(10px,2.8vw,13px)] font-medium whitespace-nowrap transition-colors ${
-              month === selectedMonth ? "bg-[#B95D63] text-white" : "bg-white text-[#7C7C7C] border border-[#E5E5E5]"
-            }`}>
-            {month}월
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
+const MonthChips = ({ selectedMonth, onSelect }: { selectedMonth: number; onSelect: (month: number) => void }) => (
+  <div role="group" aria-label="생일 월 선택" className="grid grid-cols-6 gap-1.5 min-[640px]:grid-cols-12">
+    {Array.from({ length: 12 }, (_, index) => index + 1).map(month => (
+      <button
+        key={month}
+        aria-pressed={month === selectedMonth}
+        onClick={() => onSelect(month)}
+        className="min-h-11 whitespace-nowrap rounded-2xl border-0 bg-[#edf3ee] p-0 text-sm font-semibold text-[#45594e] enabled:active:scale-95 aria-pressed:bg-[#194833] aria-pressed:text-white"
+      >
+        {month}월
+      </button>
+    ))}
+  </div>
+)
 
 export default MonthChips

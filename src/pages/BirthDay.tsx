@@ -3,46 +3,41 @@ import BirthDayBanner from "../components/BirthDay/BirthDayBanner"
 import MonthChips from "../components/BirthDay/MonthChips"
 import BirthDayCard from "../components/BirthDay/BirthDayCard"
 import useBirthDay from "../hooks/useBirthDay"
-import useFadeIn from "../hooks/useFadeIn"
 
 const BirthDay = () => {
-  const { selectedMonth, setSelectedMonth, selectedData } = useBirthDay()
-  const ref = useFadeIn()
+  const { selectedMonth, currentMonth, setMonth, selectedData, loading, failed, retry } = useBirthDay()
 
   return (
-    <div className="w-full h-[100dvh]">
-      <Layout>
-        <section ref={ref} className="w-full h-full flex flex-col gap-6 px-[5%] py-6 box-border overflow-y-auto">
-          <div data-fade data-delay="0">
-            <BirthDayBanner month={selectedMonth} count={selectedData.length} />
-          </div>
-          <div data-fade data-delay="100">
-            <MonthChips selectedMonth={selectedMonth} onSelect={setSelectedMonth} />
-          </div>
-          <div data-fade data-delay="200" className="flex flex-col gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-[clamp(15px,4.5vw,20px)] font-bold">
-                {selectedMonth}월 생일을 축하합니다
-              </span>
-              <span className="px-2.5 py-0.5 bg-[#FDEAEA] text-[#E07070] text-sm font-semibold rounded-full">
-                {selectedData.length}명
-              </span>
-            </div>
-            {selectedData.length === 0 ? (
-              <div className="text-center text-[#999999] text-sm py-8">
-                이번 달 생일인 멤버가 없어요
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-[3vw]">
-                {selectedData.map((item, index) => (
-                  <BirthDayCard key={index} name={item.name} date={item.date} />
-                ))}
-              </div>
+    <Layout>
+      <main className="min-h-[calc(100dvh-4rem)] bg-[#edf3ee] text-[#15261e]">
+        <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-2xl flex-col gap-4 bg-[#fafbf8] px-5 pt-6 pb-[calc(3rem+env(safe-area-inset-bottom))] tracking-tight">
+          <div className="flex min-h-11 items-center justify-between">
+            <h1 className="text-3xl font-extrabold">생일</h1>
+            {selectedMonth !== currentMonth && (
+              <button onClick={() => setMonth(null)} className="min-h-11 rounded-full border-0 bg-[#e6f3e2] px-4 text-sm font-semibold text-[#194833]">
+                이번 달
+              </button>
             )}
           </div>
-        </section>
-      </Layout>
-    </div>
+          <BirthDayBanner month={selectedMonth} count={loading || failed ? undefined : selectedData.length} onSelect={setMonth} />
+          <MonthChips selectedMonth={selectedMonth} onSelect={setMonth} />
+          {loading ? (
+            <p role="status" className="py-10 text-center text-[#53665b]">생일 명단을 불러오는 중이에요.</p>
+          ) : failed ? (
+            <div role="alert" className="py-10 text-center">
+              생일 명단을 불러오지 못했어요.
+              <button onClick={retry} className="mx-auto mt-4 block rounded-full border-0 bg-[#194833] px-5 py-3 text-white">다시 시도</button>
+            </div>
+          ) : selectedData.length > 0 && (
+            <ul aria-label={`${selectedMonth}월 생일 명단`} className="m-0 mt-2 grid list-none gap-3 p-0">
+              {selectedData.map((person, index) => (
+                <BirthDayCard key={`${person.day}-${person.name}-${index}`} {...person} />
+              ))}
+            </ul>
+          )}
+        </div>
+      </main>
+    </Layout>
   )
 }
 

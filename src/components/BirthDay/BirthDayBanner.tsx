@@ -1,11 +1,30 @@
-const BirthDayBanner = ({ month, count }: { month: number; count: number }) => {
+import { Cake, ChevronLeft, ChevronRight } from "lucide-react"
+
+interface BirthDayBannerProps {
+  month: number
+  count?: number
+  onSelect: (month: number) => void
+}
+
+const BirthDayBanner = ({ month, count, onSelect }: BirthDayBannerProps) => {
+  const arrow = "flex size-11 shrink-0 items-center justify-center rounded-full border-0 bg-white p-0 text-[#904151] hover:bg-[#fff9f8]"
+
   return (
-    <div className="w-full bg-[#F6CCD0] rounded-2xl px-5 py-4 flex items-center gap-4">
-      <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-2xl flex-shrink-0">🎂</div>
-      <div className="flex flex-col gap-0.5">
-        <div className="text-[clamp(15px,4vw,18px)] font-bold text-gray-800">{month}월의 생일</div>
-        <div className="text-[clamp(12px,3.2vw,14px)] text-[#B95D63] font-semibold">{count}명을 축하해요</div>
+    <div className="flex items-center justify-between rounded-[22px] bg-[#fbe8e9] px-3 py-4 text-[#843647]">
+      <button aria-label="이전 달" onClick={() => onSelect(month === 1 ? 12 : month - 1)} className={arrow}>
+        <ChevronLeft size={21} />
+      </button>
+      <div aria-live="polite" aria-atomic="true" className="text-center">
+        <h2 className="flex items-center justify-center gap-2 text-2xl font-bold">
+          <Cake size={23} aria-hidden />{month}월의 생일
+        </h2>
+        {count !== undefined && (
+          <p className="mt-1 text-sm font-medium">{count ? `${count}명의 생일을 축하해요` : "등록된 생일이 없어요"}</p>
+        )}
       </div>
+      <button aria-label="다음 달" onClick={() => onSelect(month === 12 ? 1 : month + 1)} className={arrow}>
+        <ChevronRight size={21} />
+      </button>
     </div>
   )
 }
