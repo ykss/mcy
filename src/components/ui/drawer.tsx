@@ -42,7 +42,6 @@ const DrawerContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
           className,
         )}
         {...props}>
-        <div className="flex items-center justify-between p-4 border-b"></div>
         <div className="flex flex-col h-full">{children}</div>
       </DialogPrimitive.Content>
     </DrawerPortal>
