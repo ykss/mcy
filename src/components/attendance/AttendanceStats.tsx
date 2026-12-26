@@ -4,32 +4,17 @@ interface AttendanceStatsProps {
   totalCount: number
 }
 
-export const AttendanceStats = ({ adultCount, memberCount, totalCount }: AttendanceStatsProps) => {
-  return (
-    <div className="w-full flex flex-col gap-3">
-      <div className="flex gap-2">
-        <div className="flex-1 flex flex-col gap-1 rounded-2xl p-4 bg-[#C4E6CC]">
-          <p className="text-xs font-medium text-[#2A6049]">출석</p>
-          <p className="text-2xl font-bold text-[#2A6049]">
-            {memberCount}
-            <span className="text-sm font-medium ml-0.5">명</span>
-          </p>
-        </div>
-        <div className="flex-1 flex flex-col gap-1 rounded-2xl p-4 bg-white border border-black/10">
-          <p className="text-xs font-medium text-[#6A6157]">기타</p>
-          <p className="text-2xl font-bold text-[#2C2722]">
-            {adultCount}
-            <span className="text-sm font-medium ml-0.5">명</span>
-          </p>
-        </div>
-        <div className="flex-1 flex flex-col gap-1 rounded-2xl p-4 bg-[#DCD5F7]">
-          <p className="text-xs font-medium text-[#5A3E8A]">총인원</p>
-          <p className="text-2xl font-bold text-[#5A3E8A]">
-            {totalCount}
-            <span className="text-sm font-medium ml-0.5">명</span>
-          </p>
-        </div>
+export const AttendanceStats = ({ adultCount, memberCount, totalCount }: AttendanceStatsProps) => (
+  <dl className="m-0 grid grid-cols-3 rounded-[20px] border border-solid border-[#e2e9e2] bg-white py-4 text-center tabular-nums">
+    {[
+      { label: "셀원", count: memberCount },
+      { label: "기타", count: adultCount },
+      { label: "총인원", count: totalCount },
+    ].map(({ label, count }) => (
+      <div key={label} className="border-0 border-solid border-[#e5ebe5] last:text-[#18563a] [&+div]:border-l">
+        <dt className="text-sm font-medium text-[#53665b]">{label}</dt>
+        <dd className="m-0 mt-1 text-2xl font-bold">{count}<span className="ml-1 text-sm font-medium">명</span></dd>
       </div>
-    </div>
-  )
-}
+    ))}
+  </dl>
+)
