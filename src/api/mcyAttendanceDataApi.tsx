@@ -31,11 +31,11 @@ const updateAttendanceApi = async (
   updated: AttendanceStatus,
   previous: AttendanceStatus,
   memberList: McyMember[],
-): Promise<void> => {
+): Promise<AttendanceStatus> => {
   if (!hasAdminSession()) throw new Error("관리자로 다시 로그인해주세요.")
   try {
     const ref = doc(db, "attendanceData", date)
-    await runTransaction(db, async transaction => {
+    return await runTransaction(db, async transaction => {
       const current = (await transaction.get(ref)).data() as AttendanceStatus | undefined
       const previousRows = attendanceRows(previous)
       if ((current?.adultCount ?? 0) !== (previous.adultCount ?? 0) || attendanceRows(current) !== previousRows) {
@@ -61,6 +61,7 @@ const updateAttendanceApi = async (
         record.rosterCount = weeklyRosterSize(current.rosterMemberIds, updated.cellData)
       }
       transaction.set(ref, record, { merge: true })
+      return record
     })
   } catch (error) {
     if (error instanceof AttendanceConflict) throw error

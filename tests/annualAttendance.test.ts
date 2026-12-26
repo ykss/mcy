@@ -1,12 +1,20 @@
 import { strict as assert } from "node:assert"
 import { test } from "node:test"
-import { annualAttendance, weeklyRosterSize, weeklyRosterSnapshot } from "../src/utils/annualAttendance"
+import { annualAttendance, selectAttendanceMonth, weeklyRosterSize, weeklyRosterSnapshot } from "../src/utils/annualAttendance"
 
 const weeks = [
   { date: "2027-02-07", memberCount: 0, adultCount: 1, rosterCount: 10 },
   { date: "2027-01-03", memberCount: 8, adultCount: 3, rosterCount: 10 },
   { date: "2027-01-10", memberCount: 2, adultCount: 0, rosterCount: 30 },
 ]
+
+test("새로고침 후 선택한 달을 유지하고 해당 월 기록이 사라지면 최신 월을 표시한다", () => {
+  const report = annualAttendance(weeks, 2027, "2027-02-07")
+  assert.equal(selectAttendanceMonth(report.weeks, null), 1)
+  assert.equal(selectAttendanceMonth(report.weeks, 0), 0)
+  assert.equal(selectAttendanceMonth(report.months[1].weeks, 0), 1)
+  assert.equal(selectAttendanceMonth([], 1), 0)
+})
 
 test("2027년 이전 출석표와 미래 주일, 평일 기록은 제외한다", () => {
   const old = { ...weeks[0], date: "2026-12-27" }
@@ -62,6 +70,18 @@ test("출석 후 명단에서 빠진 셀원과 새 셀원을 같은 주 분모�
     date: "2027-01-03", memberCount: 3, adultCount: 0, rosterCount: weeklyRosterSnapshot(revised, rows).rosterCount,
   }], 2027, "2027-01-03")
   assert.equal(rate.rate, 100)
+})
+
+test("이번 주에 연결한 이름 기반 출석은 과거 기록 수정 시 등록 인원에 중복되지 않는다", () => {
+  const members = ["가", "나"].map(name => ({ id: name, name, roles: [] }))
+  const cells = [{ cell: "사랑", history: "1", color: "", members }]
+  const snapshot = weeklyRosterSnapshot(cells, [
+    { cell: "사랑", checkedMember: ["가"] },
+    { cell: "소망", checkedMember: ["다"], checkedMemberIds: ["C"] },
+  ])
+  assert.equal(snapshot.rosterCount, 3)
+  const remaining = snapshot.cellData.filter(row => row.cell === "사랑")
+  assert.equal(weeklyRosterSize(snapshot.rosterMemberIds, remaining), 2)
 })
 
 test("과거 출석을 취소할 때 그 주에 탈퇴한 출석자만 분모에서 제거한다", () => {
