@@ -9,21 +9,21 @@ const AnnualAttendance = () => {
   const month = stats?.months[selected]
 
   return (
-    <Layout>
-      <main className="mx-auto min-h-[calc(100dvh-4rem)] max-w-3xl bg-mcy-paper px-4 pb-16 pt-5 text-mcy-ink tabular-nums min-[480px]:px-5">
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">연간 출석률</h1>
-          <div className="flex items-center gap-0.5 rounded-xl border border-solid border-mcy-line bg-white">
-            <button aria-label="이전 연도" disabled={first} className="flex size-11 items-center justify-center rounded-xl border-0 bg-transparent p-0 text-mcy-link disabled:opacity-30" onClick={previous}>
-              <ChevronLeft size={19} />
-            </button>
-            <strong className="text-base">{year}년</strong>
-            <button aria-label="다음 연도" className="flex size-11 items-center justify-center rounded-xl border-0 bg-transparent p-0 text-mcy-link disabled:opacity-30" disabled={latest} onClick={next}>
-              <ChevronRight size={19} />
-            </button>
-          </div>
-        </header>
-
+    <Layout
+      title="연간 출석률"
+      action={
+        <div className="flex items-center gap-0.5 rounded-xl border border-solid border-mcy-line bg-white">
+          <button aria-label="이전 연도" disabled={first} className="flex size-11 items-center justify-center rounded-xl border-0 bg-transparent p-0 text-mcy-link disabled:opacity-30" onClick={previous}>
+            <ChevronLeft size={19} />
+          </button>
+          <strong className="text-base">{year}년</strong>
+          <button aria-label="다음 연도" className="flex size-11 items-center justify-center rounded-xl border-0 bg-transparent p-0 text-mcy-link disabled:opacity-30" disabled={latest} onClick={next}>
+            <ChevronRight size={19} />
+          </button>
+        </div>
+      }
+    >
+      <div className="mt-4 pb-16 tabular-nums">
         {beforeStart ? (
           <section className="rounded-2xl border border-solid border-mcy-line bg-white p-7 text-center">
             <h2 className="text-lg font-bold">{year}년부터 출석률을 집계해요</h2>
@@ -114,7 +114,7 @@ const AnnualAttendance = () => {
             </div>
           </>
         )}
-      </main>
+      </div>
     </Layout>
   )
 }

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Cake, ClipboardCheck, Menu, Newspaper } from "lucide-react"
 import { hasAdminSession } from "../api/mcyMasterIdApi"
-import McyLogo from "../components/Main/McyLogo"
+import MainHeader from "../components/Main/MainHeader"
 import MenuDrawer from "../components/Layout/MenuDrawer"
 import MissionSection from "../components/Main/MissionSection"
 import WeeklySection from "../components/Main/WeeklySection"
@@ -18,10 +18,7 @@ const Main = () => {
   return (
     <div className="min-h-dvh bg-mcy-canvas text-mcy-ink">
       <main className="mx-auto min-h-dvh max-w-4xl bg-mcy-paper px-5 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] tracking-tight min-[768px]:px-9 min-[768px]:pt-7">
-        <header className="mb-4 flex">
-          <McyLogo />
-        </header>
-        <h1 className="text-[32px] font-bold">소식</h1>
+        <MainHeader title="소식" />
         <p className="mb-7 mt-1.5 text-sm text-[#65686f]">이번 주 함께할 소식을 모았어요</p>
         <WeeklySection />
         <MissionSection />
