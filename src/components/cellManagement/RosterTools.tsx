@@ -43,7 +43,7 @@ const RosterTools = ({ cells, selectedCell, onSelectCell, activeFilter, onFilter
   const sorted = sort.by !== defaultSort.by || sort.descending !== defaultSort.descending
 
   return (
-    <div className="sticky top-16 z-30 bg-white px-4 py-3">
+    <div className="sticky top-0 z-30 bg-white px-4 py-3">
       <div className="flex items-center gap-1.5">
         <button
           aria-label={`셀 선택: ${selectedCell || "전체 셀"}`}
