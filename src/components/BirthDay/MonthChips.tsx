@@ -5,7 +5,7 @@ const MonthChips = ({ selectedMonth, onSelect }: { selectedMonth: number; onSele
         key={month}
         aria-pressed={month === selectedMonth}
         onClick={() => onSelect(month)}
-        className="min-h-11 whitespace-nowrap rounded-2xl border-0 bg-[#edf3ee] p-0 text-sm font-semibold text-[#45594e] enabled:active:scale-95 aria-pressed:bg-[#194833] aria-pressed:text-white"
+        className="min-h-11 whitespace-nowrap rounded-xl border border-solid border-mcy-line bg-white p-0 text-sm font-semibold text-[#464950] enabled:active:scale-95 aria-pressed:border-mcy-blue aria-pressed:bg-mcy-blue aria-pressed:text-white"
       >
         {month}월
       </button>

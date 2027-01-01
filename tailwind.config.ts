@@ -11,6 +11,17 @@ const config: Config = {
     },
     extend: {
       colors: {
+        mcy: {
+          canvas: "#f7f8fa",
+          paper: "#fafbfc",
+          ink: "#202124",
+          muted: "#60636a",
+          line: "#e5e6e9",
+          soft: "#f2f3f5",
+          blue: "#225fda",
+          link: "#1954b9",
+          selected: "#eaf1ff",
+        },
         primary: "#fffcf6",
         secondary: "#f0f0f0",
         accent: "#b4dfc3",

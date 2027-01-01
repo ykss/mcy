@@ -4,13 +4,24 @@ import { getMcyMemberApi, saveRosterApi } from "../api/mcyMemberApi"
 import type { McyMember, SaveRoster } from "../types/McyMember"
 import type { CellMember } from "../types/CellMember"
 
-export type FilterType = '전체' | '사역자' | '군인' | '임원 & 리더'
+export const rosterFilters = ["전체", "사역자", "군인", "임원 & 리더"] as const
+export type FilterType = typeof rosterFilters[number]
+
+export type RosterSort = {
+  by: "편성 순서" | "셀 이름" | "셀원 수" | "셀원 이름"
+  descending: boolean
+}
+
+export const defaultSort: RosterSort = { by: "편성 순서", descending: false }
+const collator = new Intl.Collator("ko", { numeric: true })
 
 const useCellManagement = () => {
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading")
   const [cells, setCells] = useState<McyMember[]>([])
   const [activeFilter, setActiveFilter] = useState<FilterType>('전체')
+  const [selectedCell, setSelectedCell] = useState("")
+  const [sort, setSort] = useState<RosterSort>(defaultSort)
   const [expandedCells, setExpandedCells] = useState<Set<string>>(new Set())
   const [addCellOpen, setAddCellOpen] = useState(false)
   const [addMemberOpen, setAddMemberOpen] = useState(false)
@@ -22,7 +33,9 @@ const useCellManagement = () => {
   const fetchCells = async () => {
     try {
       setStatus("loading")
-      setCells(await getMcyMemberApi())
+      const roster = await getMcyMemberApi()
+      setCells(roster)
+      setExpandedCells(new Set(roster.map(cell => cell.cell)))
       setStatus("ready")
     } catch {
       setStatus("error")
@@ -33,10 +46,12 @@ const useCellManagement = () => {
     fetchCells()
   }, [])
 
-  const filtering = activeFilter !== "전체" || Boolean(query.trim())
+  const filtering = Boolean(selectedCell) || activeFilter !== "전체" || Boolean(query.trim())
   const filteredCells = useMemo(() => {
     const search = query.trim().toLowerCase()
-    return cells.flatMap((cell, index) => {
+    const direction = sort.descending ? -1 : 1
+    const groups = cells.flatMap((cell, index) => {
+      if (selectedCell && cell.cell !== selectedCell) return []
       const matchesCell = cell.cell.toLowerCase().includes(search)
       const visibleMembers = cell.members.filter(member => {
         if (!matchesCell && !member.name.toLowerCase().includes(search)) return false
@@ -45,12 +60,20 @@ const useCellManagement = () => {
         return member.roles.includes(activeFilter)
       })
       if (!visibleMembers.length && !(matchesCell && activeFilter === "전체")) return []
+      if (sort.by === "셀원 이름") {
+        visibleMembers.sort((a, b) => direction * collator.compare(a.name, b.name))
+      }
       return [{ cell, index, visibleMembers }]
     })
-  }, [cells, activeFilter, query])
+    if (sort.by === "셀 이름") return groups.sort((a, b) => direction * collator.compare(a.cell.cell, b.cell.cell))
+    if (sort.by === "셀원 수") return groups.sort((a, b) => direction * (a.cell.members.length - b.cell.members.length))
+    if (sort.by === "편성 순서" && sort.descending) groups.reverse()
+    return groups
+  }, [cells, activeFilter, query, selectedCell, sort])
 
   const resetFilters = () => {
     setQuery("")
+    setSelectedCell("")
     setActiveFilter("전체")
   }
 
@@ -105,6 +128,7 @@ const useCellManagement = () => {
           renameSelectedCell(change.source, change.name)
           if (query.trim()) resetFilters()
         }
+        if (selectedCell === change.source) setSelectedCell(change.type === "editCell" ? change.name : "")
         setExpandedCells(prev => {
           const next = new Set(prev)
           if (next.delete(change.source) && change.type === "editCell") next.add(change.name)
@@ -125,6 +149,7 @@ const useCellManagement = () => {
   return {
     cells,
     filteredCells, filtering, resetFilters,
+    selectedCell, setSelectedCell, sort, setSort,
     activeFilter,
     setActiveFilter,
     expandedCells,

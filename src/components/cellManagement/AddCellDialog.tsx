@@ -47,7 +47,7 @@ const AddCellDialog = ({ open, onClose, cells, onSave }: Props) => {
     <RosterDialog title="셀 추가" description="셀 이름과 색상을 정해주세요." loading={loading} onClose={onClose}>
       <CellFields name={cellName} color={selectedColor} onNameChange={setCellName} onColorChange={setSelectedColor} />
       <button
-        className="w-full border-0 bg-[#194833] text-white font-bold py-4 rounded-2xl text-[16px] disabled:opacity-50 mt-2"
+        className="w-full border-0 bg-mcy-blue text-white font-semibold py-4 rounded-xl text-[16px] disabled:opacity-50 mt-2"
         onClick={handleSubmit}
         disabled={loading}
       >

@@ -5,7 +5,7 @@ import PAGE_PATH from "../../constants/path"
 import MainHeader from "../Main/MainHeader"
 import MenuDrawer from "./MenuDrawer"
 
-const Layout = ({ children }: { children: React.ReactNode }) => {
+const Layout = ({ children, title }: { children: React.ReactNode; title?: string }) => {
   const location = useLocation()
   const isRootPath = location.pathname === PAGE_PATH.LOGIN
 
@@ -13,10 +13,10 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate()
 
   return (
-    <div className="w-full h-full mx-auto bg-[#FFFCF6]">
-      {!isRootPath && <MainHeader onMenuClick={() => setIsDrawerOpen(true)} />}
+    <div className="min-h-dvh bg-mcy-canvas text-mcy-ink">
+      {!isRootPath && <MainHeader title={title} onMenuClick={() => setIsDrawerOpen(true)} />}
       <MenuDrawer open={isDrawerOpen} setOpen={setIsDrawerOpen} navigate={navigate} />
-      <div className={`w-full mt-16 h-main-calc`}>{children}</div>
+      <div className={isRootPath ? "flex min-h-dvh flex-col" : "pt-16"}>{children}</div>
     </div>
   )
 }

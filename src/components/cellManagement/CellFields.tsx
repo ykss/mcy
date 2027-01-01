@@ -15,7 +15,7 @@ const CellFields = ({ name, color, onNameChange, onColorChange }: Props) => (
     <label className="flex flex-col gap-2 text-sm font-semibold">
       셀 이름
       <input
-        className="w-full rounded-2xl border border-solid border-[#cbdccf] bg-white px-4 py-3.5 text-base placeholder:text-[#627469] focus:outline-[#194833]"
+        className="w-full rounded-xl border border-solid border-[#dedfe4] bg-white px-4 py-3.5 text-base placeholder:text-[#686a71] focus:outline-[#286df0]"
         placeholder="예: 사랑 셀"
         value={name}
         onChange={event => onNameChange(event.target.value)}
@@ -29,7 +29,7 @@ const CellFields = ({ name, color, onNameChange, onColorChange }: Props) => (
             key={value}
             aria-label={colorNames[index]}
             aria-pressed={color === value}
-            className="flex min-h-11 items-center justify-center rounded-2xl border-2 border-solid border-transparent p-0 text-[#194833] aria-pressed:border-[#194833]"
+            className="flex min-h-11 items-center justify-center rounded-xl border-2 border-solid border-transparent p-0 text-[#27282c] aria-pressed:border-[#286df0]"
             style={{ backgroundColor: value }}
             onClick={() => onColorChange(value)}
           >

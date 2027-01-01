@@ -7,13 +7,14 @@ import type { McyMember, SaveRoster } from "../../types/McyMember"
 import { CELL_COLORS } from "../../constants/cellColors"
 
 interface Props {
+  onAddCell: () => void
   onClose: () => void
   checkedMembers: Map<string, Set<string>>
   cells: McyMember[]
   onSave: SaveRoster
 }
 
-const MoveMembersDialog = ({ onClose, checkedMembers, cells, onSave }: Props) => {
+const MoveMembersDialog = ({ onClose, checkedMembers, cells, onSave, onAddCell }: Props) => {
   const [selectedTarget, setSelectedTarget] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -42,7 +43,7 @@ const MoveMembersDialog = ({ onClose, checkedMembers, cells, onSave }: Props) =>
 
   return (
     <RosterDialog title="셀 이동" description={`${totalCount}명을 이동할 셀을 선택해주세요.`} loading={loading} onClose={onClose}>
-      <ul className="m-0 grid list-none gap-2 rounded-2xl bg-[#e7f2e5] p-4 text-sm text-[#194833]">
+      <ul className="m-0 grid list-none gap-2 rounded-xl bg-mcy-canvas p-4 text-sm text-[#1954a9]">
         {cells.filter(({ cell }) => checkedMembers.has(cell)).map(({ cell, members }) => (
           <li key={cell} className="break-all">
             <strong>{cell} · </strong>
@@ -51,15 +52,20 @@ const MoveMembersDialog = ({ onClose, checkedMembers, cells, onSave }: Props) =>
         ))}
       </ul>
       <div className="flex flex-col gap-2">
-        {!destinations.length && <p>이동할 셀이 없어요. 선택을 줄이거나 셀을 추가해주세요.</p>}
+        {!destinations.length && (
+          <div className="text-center">
+            <p className="text-sm text-[#62656b]">이동할 셀이 없어요. 선택을 줄이거나 셀을 추가해주세요.</p>
+            <button onClick={onAddCell} className="mt-2 min-h-11 rounded-xl border-0 bg-[#ebf2ff] text-[#1656b9]">셀 추가</button>
+          </div>
+        )}
         {destinations.map(({ cell, color }) => (
           <button
             key={cell.cell}
             aria-pressed={selectedTarget === cell.cell}
-            className="flex min-h-14 items-center gap-3 rounded-2xl border border-solid border-[#dce6dd] bg-white px-4 text-left text-[#194833] aria-pressed:border-[#194833] aria-pressed:bg-[#eaf3e8]"
+            className="flex min-h-14 items-center gap-3 rounded-xl border border-solid border-mcy-line bg-white px-4 text-left text-[#27282c] aria-pressed:border-[#286df0] aria-pressed:bg-[#e8efff]"
             onClick={() => setSelectedTarget(cell.cell)}
           >
-            <span className="size-5 shrink-0 rounded-lg" style={{ backgroundColor: color }} />
+            <span className="size-5 shrink-0 rounded-md" style={{ backgroundColor: color }} />
             <span className="break-all font-semibold">{cell.cell}</span>
             <span className="ml-auto shrink-0 text-sm">{cell.members.length}명</span>
             {selectedTarget === cell.cell && <Check size={18} className="shrink-0" />}
@@ -67,7 +73,7 @@ const MoveMembersDialog = ({ onClose, checkedMembers, cells, onSave }: Props) =>
         ))}
       </div>
       <button
-        className="min-h-12 rounded-2xl border-0 bg-[#194833] font-bold text-white disabled:opacity-50"
+        className="min-h-12 rounded-xl border-0 bg-mcy-blue font-semibold text-white disabled:opacity-50"
         onClick={handleMove}
         disabled={loading || !selectedTarget}
       >

@@ -7,7 +7,7 @@ const McyLogo = () => (
     to={PAGE_PATH.MAIN}
     aria-label="MCY 메인으로 이동"
     onClick={() => window.scrollTo(0, 0)}
-    className="flex min-h-11 items-center gap-2 text-xl font-bold tracking-[0.08em] text-[#194833] hover:text-[#23543f]"
+    className="flex min-h-11 items-center gap-2 text-xl font-bold tracking-[0.08em] text-[#24262b] hover:text-mcy-link"
   >
     <img src={logo} alt="" className="size-8" />
     MCY

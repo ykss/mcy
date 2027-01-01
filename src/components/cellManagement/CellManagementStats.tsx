@@ -1,35 +1,24 @@
+import { ContactRound, Crown, Flag, Users } from "lucide-react"
 import type { McyMember } from "../../types/McyMember"
 
-interface Props {
-  cells: McyMember[]
-}
-
-const CellManagementStats = ({ cells }: Props) => {
-  const totalMembers = cells.reduce((acc, cell) => acc + (cell.members?.length ?? 0), 0)
-  const cellCount = cells.length
-  const leaderCount = cells.reduce(
-    (acc, cell) =>
-      acc + (cell.members?.filter(m => m.roles?.includes("리더")).length ?? 0),
-    0,
-  )
-  const imwonCount = cells.reduce(
-    (acc, cell) => acc + (cell.members?.filter(m => m.roles?.includes("임원")).length ?? 0),
-    0,
-  )
-
+const CellManagementStats = ({ cells }: { cells: McyMember[] }) => {
+  const members = cells.flatMap(cell => cell.members)
   const stats = [
-    { label: "전체 인원", value: totalMembers },
-    { label: "셀", value: cellCount },
-    { label: "리더", value: leaderCount },
-    { label: "임원", value: imwonCount },
+    { label: "전체 인원", value: members.length, icon: ContactRound, color: "bg-[#2b6bf2]" },
+    { label: "셀", value: cells.length, icon: Users, color: "bg-[#08ae7c]" },
+    { label: "리더", value: members.filter(m => m.roles.includes("리더")).length, icon: Flag, color: "bg-[#9270ec]" },
+    { label: "임원", value: members.filter(m => m.roles.includes("임원")).length, icon: Crown, color: "bg-[#ec8539]" },
   ]
 
   return (
-    <dl className="m-0 grid grid-cols-4 rounded-[22px] bg-[#e5f1e4] py-4 text-center text-[#194833] tabular-nums">
-      {stats.map(({ label, value }) => (
-        <div key={label} className="border-0 border-solid border-[#cbdcca] [&+div]:border-l">
-          <dt className="text-xs font-medium text-[#455f50]">{label}</dt>
-          <dd className="m-0 mt-1 text-2xl font-bold leading-7">{value}</dd>
+    <dl className="m-0 grid grid-cols-4 gap-2 bg-mcy-paper px-4 pb-4 pt-1 tabular-nums">
+      {stats.map(({ label, value, icon: Icon, color }) => (
+        <div key={label} className="flex flex-col items-start gap-1.5 rounded-[14px] border border-solid border-[#ecedef] bg-white px-2.5 py-2.5 min-[400px]:px-3.5 min-[600px]:flex-row min-[600px]:items-center min-[600px]:gap-1.5">
+          <dt className="flex flex-col items-start gap-1.5 whitespace-nowrap text-xs font-medium text-[#65676c] min-[600px]:flex-row min-[600px]:items-center">
+            <span aria-hidden className={`flex size-6 shrink-0 items-center justify-center rounded-[7px] text-white ${color}`}><Icon size={16} /></span>
+            {label}
+          </dt>
+          <dd className="m-0 break-all text-xl font-semibold leading-6 min-[600px]:ml-auto">{value}</dd>
         </div>
       ))}
     </dl>

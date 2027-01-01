@@ -36,7 +36,7 @@ const AttendanceStatus = () => {
 
     try {
       setSharing(true)
-      const canvas = await html2canvas(element, { backgroundColor: "#fafbf8" })
+      const canvas = await html2canvas(element, { backgroundColor: "#fafbfc" })
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"))
       if (!blob) {
         toast.error("이미지 변환에 실패했습니다.")
@@ -73,15 +73,15 @@ const AttendanceStatus = () => {
 
   return (
     <Layout>
-      <main className="min-h-[calc(100dvh-4rem)] bg-[#edf3ee] text-[#15261e]">
-        <div id="capture" className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-2xl flex-col gap-4 bg-[#fafbf8] px-5 py-6 tracking-tight">
+      <main className="min-h-[calc(100dvh-4rem)] bg-mcy-canvas text-mcy-ink">
+        <div id="capture" className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-3xl flex-col gap-4 bg-mcy-paper px-4 min-[480px]:px-5 py-5 tracking-tight">
           <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-extrabold">출석 현황</h1>
+            <h1 className="text-[28px] font-bold tracking-tight">출석 현황</h1>
             <button
               data-html2canvas-ignore
               disabled={sharing || !record}
               onClick={handleCapture}
-              className="flex min-h-11 items-center gap-2 rounded-full border-0 bg-[#e6f3e2] px-4 text-sm font-semibold text-[#194833] disabled:opacity-50"
+              className="flex min-h-11 items-center gap-2 rounded-xl border border-solid border-mcy-line bg-white px-3.5 text-sm font-semibold text-mcy-link hover:bg-mcy-selected hover:text-mcy-link disabled:opacity-50"
             >
               <Share2 size={17} />{sharing ? "준비 중…" : "공유하기"}
             </button>
@@ -90,17 +90,17 @@ const AttendanceStatus = () => {
           {failed ? (
             <div role="alert" className="py-10 text-center">
               출석표를 불러오지 못했어요.
-              <button onClick={retry} className="mx-auto mt-4 block rounded-full border-0 bg-[#194833] px-5 py-3 text-white">다시 시도</button>
+              <button onClick={retry} className="mx-auto mt-4 block rounded-xl border-0 bg-mcy-blue px-5 py-3 font-semibold text-white">다시 시도</button>
             </div>
           ) : !record ? (
-            <p role="status" className="py-10 text-center text-[#53665b]">출석표를 불러오는 중이에요.</p>
+            <p role="status" className="py-10 text-center text-mcy-muted">출석표를 불러오는 중이에요.</p>
           ) : (
             <>
               <AttendanceStats {...record} />
               {record.cellData.length ? (
                 <CellList cellData={record.cellData} />
               ) : (
-                <div className="flex flex-col items-center gap-3 py-12 text-[#58685f]">
+                <div className="flex flex-col items-center gap-3 py-12 text-mcy-muted">
                   <Users size={30} aria-hidden />
                   <p>이 주일에 출석한 셀원이 없어요.</p>
                 </div>

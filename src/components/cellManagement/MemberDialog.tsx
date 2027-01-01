@@ -8,6 +8,7 @@ import type { McyMember, SaveRoster } from "../../types/McyMember"
 import type { CellMember, MemberRole } from "../../types/CellMember"
 
 interface Props {
+  initialCell: string
   target: { member: CellMember; cellName: string } | null
   onClose: () => void
   cells: McyMember[]
@@ -18,11 +19,11 @@ const ROLES: MemberRole[] = ["임원", "리더", "셀원", "사역자", "군인"
 
 const DEFAULT_POSITIONS = ["회장", "부회장", "총무", "서기", "대표리더"]
 
-const field = "min-w-0 w-full rounded-2xl border border-solid border-[#cbdccf] bg-white px-4 py-3 text-base text-[#15261e] focus:outline-[#194833]"
+const field = "min-w-0 w-full rounded-xl border border-solid border-[#dedfe4] bg-white px-4 py-3 text-base text-mcy-ink focus:outline-[#286df0]"
 
-const MemberDialog = ({ onClose, target, cells, onSave }: Props) => {
+const MemberDialog = ({ onClose, target, cells, onSave, initialCell }: Props) => {
   const member = target?.member
-  const cellName = target?.cellName ?? cells[0]?.cell ?? ""
+  const cellName = target?.cellName ?? (initialCell || cells[0]?.cell || "")
   const [name, setName] = useState(member?.name ?? "")
   const [selectedCell, setSelectedCell] = useState(cellName)
   const [selectedRoles, setSelectedRoles] = useState(new Set(member?.roles ?? []))
@@ -120,14 +121,14 @@ const MemberDialog = ({ onClose, target, cells, onSave }: Props) => {
         </select>
       </label>
       <div role="group" aria-label="역할" className="flex flex-col gap-2">
-        <p className="text-sm font-semibold">역할 <span className="font-normal text-[#52695a]">· 여러 개 선택 가능</span></p>
+        <p className="text-sm font-semibold">역할 <span className="font-normal text-[#5c5f65]">· 여러 개 선택 가능</span></p>
         <div className="grid grid-cols-3 gap-2">
           {ROLES.map(role => (
             <button
               key={role}
               aria-pressed={selectedRoles.has(role)}
               onClick={() => toggleRole(role)}
-              className="flex min-h-12 items-center justify-center gap-1 rounded-2xl border border-solid border-[#dce6dd] bg-white p-0 text-sm font-semibold text-[#43584b] aria-pressed:border-[#194833] aria-pressed:bg-[#e5f1e4] aria-pressed:text-[#194833]"
+              className="flex min-h-12 items-center justify-center gap-1 rounded-xl border border-solid border-mcy-line bg-white p-0 text-sm font-semibold text-[#35373c] aria-pressed:border-[#286df0] aria-pressed:bg-[#e8efff] aria-pressed:text-[#164a9d]"
             >
               {selectedRoles.has(role) && <Check size={15} />} {role}
             </button>
@@ -136,24 +137,24 @@ const MemberDialog = ({ onClose, target, cells, onSave }: Props) => {
       </div>
       {selectedRoles.has("임원") && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold">임원 직책 <span className="font-normal text-[#52695a]">· 하나 선택</span></p>
+          <p className="text-sm font-semibold">임원 직책 <span className="font-normal text-[#5c5f65]">· 하나 선택</span></p>
           <div className="flex flex-wrap gap-2">
             {positions.map(pos => (
-              <div key={pos} className="flex max-w-full rounded-xl border border-solid border-[#dce6dd] bg-white">
+              <div key={pos} className="flex max-w-full rounded-xl border border-solid border-mcy-line bg-white">
                 <button
                   aria-pressed={selectedPosition === pos}
                   onClick={() => setSelectedPosition(prev => prev === pos ? null : pos)}
-                  className="min-h-11 break-all rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-[#425649] aria-pressed:bg-[#194833] aria-pressed:text-white"
+                  className="min-h-11 break-all rounded-xl border-0 bg-transparent px-3 text-sm font-semibold text-[#35373c] aria-pressed:bg-[#286df0] aria-pressed:text-white"
                 >
                   {pos}
                 </button>
-                <button aria-label={`${pos} 직책 삭제`} onClick={() => handleDeletePosition(pos)} className="flex w-9 shrink-0 items-center justify-center rounded-xl border-0 bg-transparent p-0 text-[#627469]">
+                <button aria-label={`${pos} 직책 삭제`} onClick={() => handleDeletePosition(pos)} className="flex w-9 shrink-0 items-center justify-center rounded-xl border-0 bg-transparent p-0 text-[#686a71]">
                   <X size={15} />
                 </button>
               </div>
             ))}
             <button
-              className="min-h-11 rounded-xl border border-dashed border-[#81a18c] bg-transparent px-3 text-sm font-semibold text-[#194833]"
+              className="min-h-11 rounded-xl border border-dashed border-[#a0b3d6] bg-transparent px-3 text-sm font-semibold text-[#286df0]"
               aria-expanded={addingPosition}
               onClick={() => setAddingPosition(prev => !prev)}
             >
@@ -173,16 +174,16 @@ const MemberDialog = ({ onClose, target, cells, onSave }: Props) => {
                   if (event.key === "Enter" && !event.nativeEvent.isComposing) handleAddPosition()
                 }}
               />
-              <button className="shrink-0 rounded-2xl border-0 bg-[#e5f1e4] px-4 font-semibold text-[#194833]" onClick={handleAddPosition}>추가</button>
+              <button className="shrink-0 rounded-xl border-0 bg-[#e8efff] px-4 font-semibold text-[#286df0]" onClick={handleAddPosition}>추가</button>
             </div>
           )}
         </div>
       )}
       <div className="flex gap-2">
         {member && (
-          <button className="min-h-12 rounded-2xl border-0 bg-[#fbe8e9] px-5 font-semibold text-[#903939]" onClick={handleDelete}>삭제</button>
+          <button className="min-h-12 rounded-xl border-0 bg-[#fbe8e9] px-5 font-semibold text-[#903939]" onClick={handleDelete}>삭제</button>
         )}
-        <button className="min-h-12 flex-1 rounded-2xl border-0 bg-[#194833] font-bold text-white disabled:opacity-50" onClick={handleSave}>
+        <button className="min-h-12 flex-1 rounded-xl border-0 bg-mcy-blue font-semibold text-white disabled:opacity-50" onClick={handleSave}>
           {loading ? "저장 중…" : "저장"}
         </button>
       </div>

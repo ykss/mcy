@@ -70,7 +70,7 @@ const EditCellDialog = ({ open, onClose, cell, cells, onSave }: Props) => {
     <RosterDialog title="셀 수정" description="셀 이름과 색상을 정해주세요." loading={loading} onClose={onClose}>
       <CellFields name={cellName} color={selectedColor} onNameChange={setCellName} onColorChange={setSelectedColor} />
       {cell.members.length > 0 && (
-        <p className="text-sm text-[#53665b]">셀원 {cell.members.length}명을 모두 이동한 후 셀을 삭제할 수 있어요.</p>
+        <p className="text-sm text-[#62656b]">셀원 {cell.members.length}명을 모두 이동한 후 셀을 삭제할 수 있어요.</p>
       )}
       <div className="flex items-center gap-3 mt-2">
         <button
@@ -81,7 +81,7 @@ const EditCellDialog = ({ open, onClose, cell, cells, onSave }: Props) => {
           삭제
         </button>
         <button
-          className="flex-1 border-0 bg-[#194833] text-white font-bold py-4 rounded-2xl text-[16px] disabled:opacity-50"
+          className="flex-1 border-0 bg-mcy-blue text-white font-semibold py-4 rounded-xl text-[16px] disabled:opacity-50"
           onClick={handleSave}
           disabled={loading}
         >

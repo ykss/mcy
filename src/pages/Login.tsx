@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Eye, EyeOff } from "lucide-react"
+import { ArrowRight, Eye, EyeOff } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "react-hot-toast"
 import { useForm } from "react-hook-form"
@@ -12,7 +12,7 @@ import PAGE_PATH from "../constants/path"
 import Layout from "../components/Layout/Layout"
 import Footer from "../components/Layout/Footer"
 import mcyIcon from "../assets/images/Login/MCYICON.svg"
-import { Form, FormControl, FormField, FormItem, FormMessage } from "../components/ui/form"
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../components/ui/form"
 
 const Login = () => {
   const navigate = useNavigate()
@@ -27,7 +27,7 @@ const Login = () => {
 
   const onSubmit = form.handleSubmit(data => {
     setShowPassword(false)
-    masterLogin(data)
+    return masterLogin(data)
   })
 
   const goToMain = (): void => {
@@ -48,81 +48,88 @@ const Login = () => {
     }
   }
 
+  const inputStyle = "h-[52px] w-full rounded-xl border border-solid border-[#dfe1e5] bg-white px-4 text-base text-mcy-ink placeholder:text-[#757880] focus-visible:border-mcy-blue focus-visible:ring-2 focus-visible:ring-mcy-selected"
+
   return (
-    <div className="w-full h-[100dvh]">
-      <Layout>
-        <div className="w-full h-full flex flex-col justify-center items-center gap-8">
-          {/* 로고 이미지 */}
-          <div className="w-[50%] h-[50%] max-w-[40%] max-h-[40%]">
-            <img src={mcyIcon} alt="MCY 아이콘" className="w-full h-full" />
-          </div>
-          {/* 로그인 입력창 */}
-          <Form {...form}>
-            <form onSubmit={onSubmit} className="w-full max-w-[90%] h-[50%] flex flex-col justify-center items-center box-border gap-4 px-[10%]">
-              <FormField
-                control={form.control}
-                name="id"
-                render={({ field }) => (
-                  <FormItem className="w-full h-[60px]">
+    <Layout>
+      <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center px-6 pb-6 pt-[calc(2rem+env(safe-area-inset-top))]">
+        <header className="mb-8 flex flex-col items-center gap-4">
+          <img src={mcyIcon} alt="" className="size-[84px] min-[600px]:size-24" />
+          <h1 className="text-[32px] font-bold tracking-[0.08em]">MCY</h1>
+        </header>
+        <Form {...form}>
+          <form onSubmit={onSubmit} className="flex w-full flex-col gap-4 tracking-tight">
+            <FormField
+              control={form.control}
+              name="id"
+              render={({ field }) => (
+                <FormItem className="space-y-2">
+                  <FormLabel className="text-sm font-semibold">아이디</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="마스터 아이디"
+                      autoComplete="username"
+                      className={inputStyle}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem className="space-y-2">
+                  <FormLabel className="text-sm font-semibold">비밀번호</FormLabel>
+                  <div className="relative">
                     <FormControl>
                       <Input
-                        placeholder="마스터 아이디"
-                        className="w-full h-full border-1 border-solid border-black rounded-[17px] bg-[#F0F0F0] text-center text-black focus:border-black focus:outline-none focus:ring-0 focus:ring-transparent focus:shadow-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-transparent focus-visible:shadow-none text-base placeholder:text-base p-0 m-0 box-border ring-0 "
+                        placeholder="비밀번호"
+                        aria-label="비밀번호"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        className={`${inputStyle} pr-12`}
                         {...field}
                       />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem className="w-full h-[60px]">
-                    <div className="relative h-full">
-                      <FormControl>
-                        <Input
-                          placeholder="비밀번호"
-                          aria-label="비밀번호"
-                          type={showPassword ? "text" : "password"}
-                          autoComplete="current-password"
-                          className="w-full h-full border-1 border-solid border-black rounded-[17px] bg-[#F0F0F0] text-center text-black focus:border-black focus:outline-none focus:ring-0 focus:ring-transparent focus:shadow-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-transparent focus-visible:shadow-none text-base placeholder:text-base px-12 py-0 m-0 box-border ring-0"
-                          {...field}
-                        />
-                      </FormControl>
-                      <Button
-                        variant="ghost"
-                        type="button"
-                        aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
-                        className="absolute inset-y-0 right-0 h-full w-12 rounded-2xl border-0 bg-transparent p-0 text-gray-600 hover:bg-transparent hover:text-black focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-600 [&_svg]:size-5"
-                        onMouseDown={event => event.preventDefault()}
-                        onClick={() => setShowPassword(visible => !visible)}
-                      >
-                        {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-                      </Button>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button
-                type="submit"
-                className="w-full h-[60px] border-1 border-solid border-black rounded-[17px] bg-[#B4DFC3] text-center text-black focus:border-black focus:outline-none text-base hover:bg-[#B4DFC3] hover:border-black  active:bg-[#B4DFC3]  p-0 m-0 box-border">
-                로그인
-              </Button>
-              <Button
-                type="button"
-                className="w-full h-[60px] border-1 border-solid border-black rounded-[17px] bg-white text-center text-black focus:border-black focus:outline-none text-base hover:bg-white active:bg-white hover:opacity-100 hover:border-black active:opacity-100 p-0 m-0 box-border"
-                onClick={goToMain}>
-                GO MCY
-              </Button>
-            </form>
-          </Form>
-        </div>
-        <Footer />
-      </Layout>
-    </div>
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
+                      className="absolute inset-y-0 right-0 h-full w-12 rounded-xl border-0 bg-transparent p-0 text-mcy-muted hover:bg-transparent hover:text-mcy-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mcy-blue [&_svg]:size-5"
+                      onMouseDown={event => event.preventDefault()}
+                      onClick={() => setShowPassword(visible => !visible)}
+                    >
+                      {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                    </Button>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="mt-2 h-[52px] w-full rounded-xl border-0 bg-mcy-blue p-0 text-base font-semibold text-white shadow-none hover:bg-[#174ebc] focus-visible:ring-mcy-blue"
+            >
+              {form.formState.isSubmitting ? "로그인 중…" : "로그인"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-[52px] w-full rounded-xl border border-solid border-mcy-line bg-white p-0 text-base font-semibold text-mcy-ink hover:bg-mcy-soft hover:text-mcy-ink"
+              onClick={goToMain}
+              disabled={form.formState.isSubmitting}
+            >
+              GO MCY <ArrowRight size={18} aria-hidden />
+            </Button>
+          </form>
+        </Form>
+      </main>
+      <Footer />
+    </Layout>
   )
 }
 
