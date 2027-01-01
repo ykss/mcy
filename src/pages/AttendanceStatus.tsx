@@ -72,43 +72,43 @@ const AttendanceStatus = () => {
   }
 
   return (
-    <Layout>
-      <main className="min-h-[calc(100dvh-4rem)] bg-mcy-canvas text-mcy-ink">
-        <div id="capture" className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-3xl flex-col gap-4 bg-mcy-paper px-4 min-[480px]:px-5 py-5 tracking-tight">
-          <div className="flex items-center justify-between">
-            <h1 className="text-[28px] font-bold tracking-tight">출석 현황</h1>
-            <button
-              data-html2canvas-ignore
-              disabled={sharing || !record}
-              onClick={handleCapture}
-              className="flex min-h-11 items-center gap-2 rounded-xl border border-solid border-mcy-line bg-white px-3.5 text-sm font-semibold text-mcy-link hover:bg-mcy-selected hover:text-mcy-link disabled:opacity-50"
-            >
-              <Share2 size={17} />{sharing ? "준비 중…" : "공유하기"}
-            </button>
+    <Layout
+      title="출석 현황"
+      captureId="capture"
+      action={
+        <button
+          data-html2canvas-ignore
+          disabled={sharing || !record}
+          onClick={handleCapture}
+          className="flex min-h-11 items-center gap-2 rounded-xl border border-solid border-mcy-line bg-white px-3.5 text-sm font-semibold text-mcy-link hover:bg-mcy-selected hover:text-mcy-link disabled:opacity-50"
+        >
+          <Share2 size={17} />{sharing ? "준비 중…" : "공유하기"}
+        </button>
+      }
+    >
+      <div className="mt-4 flex flex-col gap-4 pb-5">
+        <DateSelector currentSunday={currentSunday} onPrevWeek={handlePrevWeek} onNextWeek={handleNextWeek} onThisWeek={() => setCurrentSunday(dayjs().day(0))} disabled={sharing} />
+        {failed ? (
+          <div role="alert" className="py-10 text-center">
+            출석표를 불러오지 못했어요.
+            <button onClick={retry} className="mx-auto mt-4 block rounded-xl border-0 bg-mcy-blue px-5 py-3 font-semibold text-white">다시 시도</button>
           </div>
-          <DateSelector currentSunday={currentSunday} onPrevWeek={handlePrevWeek} onNextWeek={handleNextWeek} onThisWeek={() => setCurrentSunday(dayjs().day(0))} disabled={sharing} />
-          {failed ? (
-            <div role="alert" className="py-10 text-center">
-              출석표를 불러오지 못했어요.
-              <button onClick={retry} className="mx-auto mt-4 block rounded-xl border-0 bg-mcy-blue px-5 py-3 font-semibold text-white">다시 시도</button>
-            </div>
-          ) : !record ? (
-            <p role="status" className="py-10 text-center text-mcy-muted">출석표를 불러오는 중이에요.</p>
-          ) : (
-            <>
-              <AttendanceStats {...record} />
-              {record.cellData.length ? (
-                <CellList cellData={record.cellData} />
-              ) : (
-                <div className="flex flex-col items-center gap-3 py-12 text-mcy-muted">
-                  <Users size={30} aria-hidden />
-                  <p>이 주일에 출석한 셀원이 없어요.</p>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </main>
+        ) : !record ? (
+          <p role="status" className="py-10 text-center text-mcy-muted">출석표를 불러오는 중이에요.</p>
+        ) : (
+          <>
+            <AttendanceStats {...record} />
+            {record.cellData.length ? (
+              <CellList cellData={record.cellData} />
+            ) : (
+              <div className="flex flex-col items-center gap-3 py-12 text-mcy-muted">
+                <Users size={30} aria-hidden />
+                <p>이 주일에 출석한 셀원이 없어요.</p>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </Layout>
   )
 }

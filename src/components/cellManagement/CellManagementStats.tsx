@@ -11,7 +11,7 @@ const CellManagementStats = ({ cells }: { cells: McyMember[] }) => {
   ]
 
   return (
-    <dl className="m-0 grid grid-cols-4 gap-2 bg-mcy-paper px-4 pb-4 pt-1 tabular-nums">
+    <dl className="m-0 grid grid-cols-4 gap-2 bg-mcy-paper px-5 pb-4 pt-1 tabular-nums min-[768px]:px-0">
       {stats.map(({ label, value, icon: Icon, color }) => (
         <div key={label} className="flex flex-col items-start gap-1.5 rounded-[14px] border border-solid border-[#ecedef] bg-white px-2.5 py-2.5 min-[400px]:px-3.5 min-[600px]:flex-row min-[600px]:items-center min-[600px]:gap-1.5">
           <dt className="flex flex-col items-start gap-1.5 whitespace-nowrap text-xs font-medium text-[#65676c] min-[600px]:flex-row min-[600px]:items-center">
