@@ -18,24 +18,24 @@ function CellPicker({ options, value, disabled, onChange }: CellPickerProps) {
     <Dialog.Root>
       <Dialog.Trigger
         disabled={disabled}
-        className="mb-4 flex min-h-14 w-full items-center gap-2 rounded-2xl border border-solid border-mcy-line bg-white px-4 py-2 text-left disabled:opacity-60"
+        className="group mb-4 flex min-h-14 w-full items-center gap-2 rounded-2xl border border-solid border-mcy-line bg-white px-4 py-2 text-left disabled:opacity-60"
       >
         <span className="sr-only">셀 선택</span>
         <span className="min-w-0 flex-1 break-all font-bold">{value}</span>
         <span className="shrink-0 rounded-full bg-mcy-selected px-3 py-1 text-sm font-semibold tabular-nums text-mcy-link">
           출석 {selected.checked}/{selected.size}명
         </span>
-        <ChevronDown aria-hidden size={18} className="shrink-0 text-mcy-muted" />
+        <ChevronDown aria-hidden size={18} className="shrink-0 text-mcy-muted motion-safe:transition-transform motion-safe:group-aria-expanded:rotate-180" />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-mcy-ink/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-mcy-ink/40 motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out-0 motion-safe:duration-150" />
         <Dialog.Content
           aria-describedby={undefined}
           onOpenAutoFocus={event => {
             event.preventDefault()
             selectedButton.current?.focus()
           }}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-md flex-col rounded-t-3xl bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] text-mcy-ink shadow-xl sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-md flex-col rounded-t-3xl bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] text-mcy-ink shadow-xl min-[640px]:bottom-auto min-[640px]:top-1/2 min-[640px]:-translate-y-1/2 min-[640px]:rounded-3xl motion-safe:data-[state=open]:animate-cell-picker-in motion-safe:data-[state=closed]:animate-cell-picker-out"
         >
           <div className="flex shrink-0 items-center justify-between px-5 py-3">
             <Dialog.Title className="text-xl font-bold">셀 선택</Dialog.Title>
