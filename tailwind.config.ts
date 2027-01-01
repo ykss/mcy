@@ -36,6 +36,12 @@ const config: Config = {
         "main-calc": "calc(100dvh - 64px)",
       },
       keyframes: {
+        "cell-picker-in": {
+          from: { opacity: "0", translate: "0 1rem" },
+        },
+        "cell-picker-out": {
+          to: { opacity: "0", translate: "0 1rem" },
+        },
         "drawer-in": {
           from: { transform: "translateX(100%)" },
           to: { transform: "translateX(0)" },
@@ -50,6 +56,8 @@ const config: Config = {
         },
       },
       animation: {
+        "cell-picker-in": "cell-picker-in 180ms ease-out",
+        "cell-picker-out": "cell-picker-out 120ms ease-in",
         "drawer-in": "drawer-in 0.3s ease-out",
         "drawer-out": "drawer-out 0.3s ease-in",
         "fade-up": "fade-up 0.6s ease forwards",
