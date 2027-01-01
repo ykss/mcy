@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom"
-import { Check, ChevronDown, ChevronRight, Minus, Plus } from "lucide-react"
+import { Check, ChevronRight, Minus, Plus } from "lucide-react"
 import { displayName } from "../utils/cellRoster"
 import useAttendanceCheck from "../hooks/useAttendanceCheck"
 import Layout from "../components/Layout/Layout"
+import CellPicker from "../components/attendance/CellPicker"
 import { DateSelector } from "../components/attendance/DateSelector"
 import PAGE_PATH from "../constants/path"
 
@@ -63,20 +64,12 @@ const AttendanceCheck = () => {
 
           {!loading && !failed && (selectedCell ? (
             <section>
-              <label className="relative mb-4 block">
-                <select
-                  aria-label="셀 선택"
-                  disabled={saving}
-                  value={selectedCell.cell}
-                  onChange={event => handleCellChange(event.target.value)}
-                  className="h-12 w-full appearance-none truncate rounded-xl border border-solid border-mcy-line bg-white pl-4 pr-10 text-base font-semibold text-mcy-ink"
-                >
-                  {cellOptions.map(({ cell, checked, size }) => (
-                    <option key={cell} value={cell}>{cell} · 출석 {checked}/{size}명</option>
-                  ))}
-                </select>
-                <ChevronDown aria-hidden size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
-              </label>
+              <CellPicker
+                options={cellOptions}
+                value={selectedCell.cell}
+                disabled={saving}
+                onChange={handleCellChange}
+              />
               <div role="group" aria-label="출석 필터" className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-mcy-soft p-1">
                 {[
                   { label: "전체", count: selectedCell.members.length, pending: false },
