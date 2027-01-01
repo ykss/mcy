@@ -1,12 +1,12 @@
+import { useAdminSession } from "./hooks/useAdminSession"
 import "./index.css"
 import "./App.css"
-import { hasAdminSession } from "./api/mcyMasterIdApi"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 import { Login, Main, BirthDay, AttendanceCheck, AttendanceStatus, CellManagement, AnnualAttendance } from "./pages/index"
 import PAGE_PATH from "./constants/path"
 
 const AdminAttendance = ({ children }: { children: React.ReactNode }) =>
-  hasAdminSession() ? children : <Navigate to={PAGE_PATH.ATTENDANCE_STATUS} replace />
+  useAdminSession() ? children : <Navigate to={PAGE_PATH.ATTENDANCE_STATUS} replace />
 
 function App() {
   return (

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowRight, Eye, EyeOff } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "react-hot-toast"
@@ -17,6 +17,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 const Login = () => {
   const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
+  const pendingLogin = useRef<AbortController | null>(null)
+
+  useEffect(() => () => pendingLogin.current?.abort(), [])
 
   const form = useForm<MasterAccount>({
     defaultValues: {
@@ -36,15 +39,22 @@ const Login = () => {
   }
 
   const masterLogin = async (data: MasterAccount): Promise<void> => {
+    pendingLogin.current?.abort()
+    const request = new AbortController()
+    pendingLogin.current = request
     try {
-      if (!await loginAdmin(data)) {
+      const success = await loginAdmin(data, request.signal)
+      if (request.signal.aborted) return
+      if (!success) {
         toast.error("관리자 아이디와 비밀번호를 확인해주세요.")
         return
       }
       toast.success("로그인 성공!")
       navigate(PAGE_PATH.MAIN)
     } catch (error) {
-      toast.error("서버 오류가 발생했습니다.")
+      if (!request.signal.aborted) {
+        toast.error(error instanceof Error ? error.message : "로그인에 실패했어요.")
+      }
     }
   }
 

@@ -1,12 +1,13 @@
+import { useAdminSession } from "../../hooks/useAdminSession"
 import { Cake, ChartColumn, ChevronRight, ClipboardCheck, LogIn, LogOut, Newspaper, Users, X } from "lucide-react"
 import { NavLink } from "react-router-dom"
-import { hasAdminSession, logoutAdmin } from "../../api/mcyMasterIdApi"
+import { logoutAdmin } from "../../api/mcyMasterIdApi"
 import PAGE_PATH from "../../constants/path"
 import type { MenuDrawerProps } from "../../types/MenuDrawer"
 import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle } from "../ui/drawer"
 
 const MenuDrawer = ({ open, setOpen, navigate }: MenuDrawerProps) => {
-  const admin = hasAdminSession()
+  const admin = useAdminSession()
   const items = [
     { path: PAGE_PATH.MAIN, label: "소식", icon: Newspaper, color: "bg-[#e5edff] text-[#1e57c2]" },
     { path: admin ? PAGE_PATH.ATTENDANCE_CHECK : PAGE_PATH.ATTENDANCE_STATUS, label: "출석", icon: ClipboardCheck, color: "bg-[#dff7ec] text-[#12634a]" },

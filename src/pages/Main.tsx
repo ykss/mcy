@@ -1,7 +1,7 @@
+import { useAdminSession } from "../hooks/useAdminSession"
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Cake, ClipboardCheck, Menu, Newspaper } from "lucide-react"
-import { hasAdminSession } from "../api/mcyMasterIdApi"
 import McyLogo from "../components/Main/McyLogo"
 import MenuDrawer from "../components/Layout/MenuDrawer"
 import MissionSection from "../components/Main/MissionSection"
@@ -11,7 +11,7 @@ import PAGE_PATH from "../constants/path"
 const Main = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const navigate = useNavigate()
-  const attendancePath = hasAdminSession() ? PAGE_PATH.ATTENDANCE_CHECK : PAGE_PATH.ATTENDANCE_STATUS
+  const attendancePath = useAdminSession() ? PAGE_PATH.ATTENDANCE_CHECK : PAGE_PATH.ATTENDANCE_STATUS
   const openMenu = () => setIsDrawerOpen(true)
   const navItem = "flex min-h-12 flex-col items-center justify-center gap-1 rounded-full text-xs font-semibold aria-[current=page]:bg-mcy-selected aria-[current=page]:text-mcy-link text-[#52545a] hover:text-[#202124]"
 

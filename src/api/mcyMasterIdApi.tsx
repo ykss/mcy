@@ -1,36 +1,54 @@
-import { doc, getDoc } from "firebase/firestore"
+import { doc, getDocFromServer } from "firebase/firestore"
 import { db } from "../firebase"
 import { MasterAccount } from "../types/MasterAccount"
 
-const getMcyMasterIdApi = async (): Promise<MasterAccount | undefined> => {
+const getMcyMasterIdApi = async (): Promise<MasterAccount> => {
   try {
-    // 'masterAccount' 컬렉션의 'masterInfo' 문서 참조
     const masterInfoDocRef = doc(db, "masterAccount", "masterInfo")
-
-    // 문서 데이터 가져오기
-    const masterInfoDocSnap = await getDoc(masterInfoDocRef)
-
-    // 문서가 존재하면 데이터를 반환
-    return masterInfoDocSnap.data() as MasterAccount
-  } catch (error) {
-    console.error("문서 가져오기 에러: ", error)
-    return undefined
+    const snapshot = await getDocFromServer(masterInfoDocRef)
+    const account = snapshot.data()
+    if (typeof account?.id === "string" && typeof account.password === "string") {
+      return { id: account.id, password: account.password }
+    }
+  } catch {
+    throw new Error("로그인 정보를 불러오지 못했어요. 연결을 확인하고 다시 시도해주세요.")
   }
+  throw new Error("관리자 계정 설정을 확인해주세요.")
 }
 
-// 관리자 명단은 이 탭에서 로그인을 마친 세션에서만 연다.
-let signedIn = false
+// 탭마다 로그인 상태를 유지하고, 로그아웃하면 다른 탭의 이전 세션도 무효화한다.
+const sessionKey = "mcy:adminSession"
 
-export const loginAdmin = async ({ id, password }: MasterAccount) => {
+export const loginAdmin = async ({ id, password }: MasterAccount, signal: AbortSignal) => {
   const account = await getMcyMasterIdApi()
-  signedIn = Boolean(id && password && account?.id === id && account.password === password)
-  localStorage.setItem("admin", String(signedIn))
-  return signedIn
+  if (signal.aborted) return false
+  if (!id || !password || account.id !== id || account.password !== password) {
+    if (hasAdminSession()) logoutAdmin()
+    return false
+  }
+  try {
+    const session = localStorage.getItem(sessionKey) || crypto.getRandomValues(new Uint32Array(4)).join("-")
+    localStorage.setItem(sessionKey, session)
+    sessionStorage.setItem(sessionKey, session)
+  } catch {
+    throw new Error("로그인을 유지하려면 브라우저에서 사이트 데이터 저장을 허용해주세요.")
+  }
+  return true
 }
 
 export const logoutAdmin = () => {
-  signedIn = false
+  if (!hasAdminSession()) return
+  sessionStorage.removeItem(sessionKey)
+  localStorage.removeItem(sessionKey)
   localStorage.removeItem("admin")
 }
 
-export const hasAdminSession = () => signedIn && localStorage.getItem("admin") === "true"
+export const hasAdminSession = () => {
+  try {
+    const session = sessionStorage.getItem(sessionKey)
+    return Boolean(session && session === localStorage.getItem(sessionKey))
+  } catch {
+    // 브라우저가 저장소 접근을 차단해도 일반 화면은 열 수 있다.
+    return false
+  }
+}

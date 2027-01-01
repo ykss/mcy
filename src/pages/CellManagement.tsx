@@ -1,7 +1,7 @@
+import { useAdminSession } from "../hooks/useAdminSession"
 import { displayName } from "../utils/cellRoster"
 import { useState } from "react"
 import dayjs from "dayjs"
-import { hasAdminSession } from "../api/mcyMasterIdApi"
 import { Navigate } from "react-router-dom"
 import Layout from "../components/Layout/Layout"
 import { ArrowRight, ChevronRight, ContactRound, FolderPlus, Plus, Tag, UserPlus } from "lucide-react"
@@ -17,7 +17,7 @@ import MemberDialog from "../components/cellManagement/MemberDialog"
 import EditCellDialog from "../components/cellManagement/EditCellDialog"
 import MoveMembersDialog from "../components/cellManagement/MoveMembersDialog"
 
-const CellManagement = () => hasAdminSession() ? <RosterPage /> : <Navigate to={PAGE_PATH.MAIN} replace />
+const CellManagement = () => useAdminSession() ? <RosterPage /> : <Navigate to={PAGE_PATH.MAIN} replace />
 
 const RosterPage = () => {
   const [addOpen, setAddOpen] = useState(false)
