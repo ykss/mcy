@@ -4,9 +4,8 @@ import { useState } from "react"
 import html2canvas from "html2canvas"
 import toast from "react-hot-toast"
 
-import { ShareIcon } from "@heroicons/react/24/solid"
+import { Share2, Users } from "lucide-react"
 import Layout from "../components/Layout/Layout"
-import { Button } from "../components/ui/button"
 import { useWeeklyAttendance } from "../hooks/useWeeklyAttendance"
 import { DateSelector } from "../components/attendance/DateSelector"
 import { CellList } from "../components/attendance/CellList"
@@ -17,7 +16,8 @@ dayjs.locale("ko")
 const AttendanceStatus = () => {
   const [currentSunday, setCurrentSunday] = useState<dayjs.Dayjs>(dayjs().locale("ko").day(0))
 
-  const { cellData, adultCount, memberCount, totalCount, maxRows } = useWeeklyAttendance(currentSunday)
+  const [sharing, setSharing] = useState(false)
+  const { record, failed, retry } = useWeeklyAttendance(currentSunday)
 
   const handlePrevWeek = () => {
     setCurrentSunday(currentSunday.subtract(1, "week"))
@@ -35,7 +35,8 @@ const AttendanceStatus = () => {
     }
 
     try {
-      const canvas = await html2canvas(element)
+      setSharing(true)
+      const canvas = await html2canvas(element, { backgroundColor: "#fafbfc" })
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"))
       if (!blob) {
         toast.error("이미지 변환에 실패했습니다.")
@@ -63,30 +64,52 @@ const AttendanceStatus = () => {
         toast("이미지가 다운로드되었습니다. 갤러리에 저장하려면 파일 앱에서 이동하세요.", { icon: "📷" })
       }
     } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return
       toast.error("사진 저장에 실패했습니다.")
+    } finally {
+      setSharing(false)
     }
   }
 
   return (
-    <div className="w-full min-h-[100dvh] bg-[#FFFCF6]">
-      <Layout>
-        <div id="capture" className="w-full px-5 pb-6 bg-[#FFFCF6]">
-          <DateSelector currentSunday={currentSunday} onPrevWeek={handlePrevWeek} onNextWeek={handleNextWeek} />
-          <div className="flex flex-col gap-4 mt-2">
-            <AttendanceStats adultCount={adultCount} memberCount={memberCount} totalCount={totalCount} />
-            <CellList cellData={cellData} maxRows={maxRows} />
+    <Layout>
+      <main className="min-h-[calc(100dvh-4rem)] bg-mcy-canvas text-mcy-ink">
+        <div id="capture" className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-3xl flex-col gap-4 bg-mcy-paper px-4 min-[480px]:px-5 py-5 tracking-tight">
+          <div className="flex items-center justify-between">
+            <h1 className="text-[28px] font-bold tracking-tight">출석 현황</h1>
+            <button
+              data-html2canvas-ignore
+              disabled={sharing || !record}
+              onClick={handleCapture}
+              className="flex min-h-11 items-center gap-2 rounded-xl border border-solid border-mcy-line bg-white px-3.5 text-sm font-semibold text-mcy-link hover:bg-mcy-selected hover:text-mcy-link disabled:opacity-50"
+            >
+              <Share2 size={17} />{sharing ? "준비 중…" : "공유하기"}
+            </button>
           </div>
+          <DateSelector currentSunday={currentSunday} onPrevWeek={handlePrevWeek} onNextWeek={handleNextWeek} onThisWeek={() => setCurrentSunday(dayjs().day(0))} disabled={sharing} />
+          {failed ? (
+            <div role="alert" className="py-10 text-center">
+              출석표를 불러오지 못했어요.
+              <button onClick={retry} className="mx-auto mt-4 block rounded-xl border-0 bg-mcy-blue px-5 py-3 font-semibold text-white">다시 시도</button>
+            </div>
+          ) : !record ? (
+            <p role="status" className="py-10 text-center text-mcy-muted">출석표를 불러오는 중이에요.</p>
+          ) : (
+            <>
+              <AttendanceStats {...record} />
+              {record.cellData.length ? (
+                <CellList cellData={record.cellData} />
+              ) : (
+                <div className="flex flex-col items-center gap-3 py-12 text-mcy-muted">
+                  <Users size={30} aria-hidden />
+                  <p>이 주일에 출석한 셀원이 없어요.</p>
+                </div>
+              )}
+            </>
+          )}
         </div>
-        <div className="w-full px-5 flex justify-end pb-8 bg-[#FFFCF6]">
-          <Button
-            onClick={handleCapture}
-            className="w-full h-12 text-base rounded-2xl bg-[#6355C7] text-white border-0 font-semibold hover:bg-[#6355C7]/90 active:bg-[#6355C7]/80 flex items-center justify-center gap-2 my-2">
-            <ShareIcon className="w-5 h-5" />
-            공유하기
-          </Button>
-        </div>
-      </Layout>
-    </div>
+      </main>
+    </Layout>
   )
 }
 

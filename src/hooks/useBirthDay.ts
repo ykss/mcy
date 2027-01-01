@@ -1,28 +1,55 @@
 import { useState, useEffect } from "react"
-import dayjs from "dayjs"
-import customParseFormat from "dayjs/plugin/customParseFormat"
 import { McyBirthdayApi } from "../api/mcyBirthdayApi"
-import { BirthdayInfo } from "../types/BirthdayInfo"
-
-dayjs.extend(customParseFormat)
+import type { BirthdayInfo } from "../types/BirthdayInfo"
+import { birthdaysForMonth, koreaToday } from "../utils/birthday"
 
 const useBirthDay = () => {
-  const [birthDayData, setBirthDayData] = useState<BirthdayInfo[]>([])
-  const [selectedMonth, setSelectedMonth] = useState<number>(dayjs().month() + 1)
+  const [birthdays, setBirthdays] = useState<BirthdayInfo[] | null>(null)
+  const [month, setMonth] = useState<number | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [today, setToday] = useState(koreaToday)
+  const currentMonth = Number(today.slice(5, 7))
+  const selectedMonth = month ?? currentMonth
 
   useEffect(() => {
-    McyBirthdayApi()
-      .then(data => setBirthDayData(data))
-      .catch(error => console.error("Error fetching data: ", error))
-  }, [])
+    const refreshDate = () => setToday(koreaToday())
+    const now = Date.now()
+    const nextMidnight = Date.parse(today + "T00:00:00+09:00") + 24 * 60 * 60 * 1000
+    const timer = window.setTimeout(refreshDate, Math.max(0, nextMidnight - now))
+    document.addEventListener("visibilitychange", refreshDate)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener("visibilitychange", refreshDate)
+    }
+  }, [today])
 
-  const selectedData = birthDayData.filter(item => {
-    if (!item.date) return false
-    const month = parseInt(item.date.split("-")[0], 10)
-    return month === selectedMonth
-  })
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const data = await McyBirthdayApi()
+        if (!cancelled) setBirthdays(data)
+      } catch {
+        if (!cancelled) setFailed(true)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [attempt])
 
-  return { selectedMonth, setSelectedMonth, selectedData }
+  const retry = () => {
+    setFailed(false)
+    setAttempt(value => value + 1)
+  }
+
+  return {
+    selectedMonth, currentMonth, setMonth, retry, failed,
+    loading: !birthdays && !failed,
+    selectedData: birthdaysForMonth(birthdays ?? [], selectedMonth, today),
+  }
 }
 
 export default useBirthDay

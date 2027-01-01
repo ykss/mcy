@@ -1,49 +1,38 @@
-import useFadeIn from "../../hooks/useFadeIn"
+import { BookOpen } from "lucide-react"
 
-const GOALS = [
-  { num: 1, title: "예배", desc: "온전한 신앙을 회복하자", color: "#F9C5C8" },
-  { num: 2, title: "기도", desc: "상한 마음을 회복하자", color: "#DCD5F7" },
-  { num: 3, title: "교제", desc: "셀 모임으로 관계를 회복하자", color: "#C4E6CC" },
+const goals = [
+  { title: "예배", desc: "온전한 신앙을 회복하자", color: "border-[#e4dcfc] bg-[#f1edff] text-[#60439b]" },
+  { title: "기도", desc: "상한 마음을 회복하자", color: "border-[#c6edf7] bg-[#dff6fc] text-[#135c70]" },
+  { title: "교제", desc: "셀 모임으로 관계를 회복하자", color: "border-[#c8efd6] bg-[#dff8e9] text-[#186342]" },
 ]
 
-const REFS = "시 51:10 / 겔 23:25 / 슥 4:6"
-
-const MissionSection = () => {
-  const ref = useFadeIn()
-
-  return (
-    <section ref={ref as React.RefObject<HTMLElement>} className="w-full max-w-[390px] mx-auto px-6 pt-20 pb-8">
-      <div data-fade data-delay="0" className="flex items-center gap-[clamp(8px,3.1vw,16px)] mb-[clamp(12px,5.1vw,20px)]">
-        <div className="flex-1 h-px bg-black/15" />
-        <p className="text-[clamp(10px,3.1vw,12px)] font-semibold tracking-[0.15em] text-[#C08A3E]">오늘의 말씀</p>
-        <div className="flex-1 h-px bg-black/15" />
+const MissionSection = () => (
+  <section aria-labelledby="mission" className="mt-5">
+    <h2 id="mission" className="mb-3 text-xl font-semibold">오늘의 말씀</h2>
+    <div className="overflow-hidden rounded-[18px] border border-solid border-[#e9eaed] bg-white">
+      <div className="px-4 py-5 min-[480px]:px-5">
+        <div className="mb-3 flex items-center gap-2 text-[13px] font-medium text-[#5e6067]">
+          <span className="flex size-6 items-center justify-center rounded-[7px] bg-[#286df0] text-white">
+            <BookOpen size={16} aria-hidden />
+          </span>
+          시 51:10 · 겔 23:25 · 슥 4:6
+        </div>
+        <p className="text-xl font-bold leading-snug text-[#242529]">
+          예수그리스도의 영이 <br className="min-[768px]:hidden" />다시 살아나게 하소서
+        </p>
       </div>
-
-      <h2 data-fade data-delay="80" className="text-center text-[clamp(18px,5.6vw,22px)] font-bold text-[#2C2722] leading-snug mb-5">
-        예수그리스도의 영이
-        <br />
-        다시 살아나게 하소서
-      </h2>
-
-      <p data-fade data-delay="160" className="text-center text-[11px] text-[#6A6157] mb-8">
-        {REFS}
-      </p>
-
-      <div className="flex flex-col gap-3">
-        {GOALS.map((goal, i) => (
-          <div key={i} data-fade data-delay={String(240 + i * 80)} className="flex items-stretch rounded-2xl border border-black/10 bg-white overflow-hidden">
-            <div className="flex-shrink-0 w-14 flex items-center justify-center font-bold text-xl text-[#2C2722]" style={{ backgroundColor: goal.color }}>
-              {goal.num}
-            </div>
-            <div className="min-w-0 flex-1 px-4 py-3.5">
-              <p className="text-xs text-[#6A6157]">{goal.title}</p>
-              <p className="font-semibold text-sm text-[#2C2722]">{goal.desc}</p>
-            </div>
-          </div>
+      <ul className="m-0 list-none p-0">
+        {goals.map(goal => (
+          <li key={goal.title} className="flex min-h-16 items-center gap-3 border-0 border-t border-solid border-[#eeeeef] px-4 py-2.5 min-[480px]:px-5">
+            <span className={`shrink-0 rounded-lg border border-solid px-2.5 py-1 text-sm font-semibold ${goal.color}`}>
+              {goal.title}
+            </span>
+            <p className="text-[15px] font-medium leading-snug text-[#303137]">{goal.desc}</p>
+          </li>
         ))}
-      </div>
-    </section>
-  )
-}
+      </ul>
+    </div>
+  </section>
+)
 
 export default MissionSection
