@@ -16,7 +16,7 @@ const AttendanceCheck = () => {
     attendanceMember, totalMember, adultCount,
   } = useAttendanceCheck()
 
-  const counterButton = "flex size-11 items-center justify-center rounded-xl border-0 bg-mcy-selected p-0 text-mcy-link enabled:hover:bg-[#dce8ff] disabled:opacity-40"
+  const counterButton = "flex size-11 items-center justify-center rounded-xl border-0 bg-mcy-selected p-0 text-mcy-link motion-safe:transition-transform motion-safe:enabled:active:scale-95 enabled:hover:bg-[#dce8ff] disabled:opacity-40"
 
   return (
     <Layout>
@@ -100,10 +100,10 @@ const AttendanceCheck = () => {
                       aria-pressed={checked}
                       disabled={disabled}
                       onClick={() => handleCheckChange(person)}
-                      className="flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-solid border-mcy-line bg-white px-3 py-3 text-left font-semibold text-mcy-ink enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-[#92b5fb] aria-pressed:bg-mcy-selected aria-pressed:text-[#154594]"
+                      className="flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-solid border-mcy-line bg-white px-3 py-3 text-left font-semibold text-mcy-ink motion-safe:transition-[background-color,border-color,color,transform] motion-safe:duration-150 motion-safe:enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-[#92b5fb] aria-pressed:bg-mcy-selected aria-pressed:text-[#154594]"
                     >
-                      <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${checked ? "bg-mcy-blue text-white" : "border border-solid border-[#c2c6cd]"}`}>
-                        {checked && <Check size={16} strokeWidth={3} />}
+                      <span className={`flex size-6 shrink-0 items-center justify-center rounded-full motion-safe:transition-colors motion-safe:duration-150 ${checked ? "bg-mcy-blue text-white" : "border border-solid border-[#c2c6cd]"}`}>
+                        <Check aria-hidden size={16} strokeWidth={3} className={`motion-safe:transition-transform motion-safe:duration-150 ${checked ? "scale-100" : "scale-0"}`} />
                       </span>
                       <span className="break-all">{displayName(selectedCell.members, person)}</span>
                     </button>
@@ -121,7 +121,7 @@ const AttendanceCheck = () => {
         {!loading && !failed && (
           <div className="fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mx-auto flex w-[calc(100%-2rem)] max-w-lg items-center justify-between rounded-[20px] border border-solid border-mcy-line bg-white p-3 shadow-[0_4px_20px_#141b291a] tabular-nums">
             {uncheckedOnly && selectedCell && lastChecked && (
-              <div className="absolute inset-x-0 bottom-full mb-2 flex items-center justify-between gap-2 rounded-2xl bg-mcy-ink pl-4 text-sm text-white">
+              <div className="absolute inset-x-0 bottom-full mb-2 flex items-center justify-between gap-2 rounded-2xl bg-mcy-ink pl-4 text-sm text-white motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-150">
                 <span role="status" className="truncate">{displayName(selectedCell.members, lastChecked)} 출석 완료</span>
                 <button
                   disabled={disabled}
