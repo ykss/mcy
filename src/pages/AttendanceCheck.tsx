@@ -9,7 +9,7 @@ import PAGE_PATH from "../constants/path"
 
 const AttendanceCheck = () => {
   const {
-    currentDate, handlePrevWeek, handleNextWeek, canGoNext, handleThisWeek, cellOptions, selectedCell, handleCellChange,
+    currentDate, handlePrevWeek, handleNextWeek, isCurrentWeek, isFuture, handleThisWeek, cellOptions, selectedCell, handleCellChange,
     saving, disabled, loading, failed, retry, checkedItems, unmatched,
     uncheckedOnly, handleFilterChange, visibleMembers, uncheckedCount, lastChecked,
     handleCheckChange, removeRecord, handleAdultPlusMember, handleAdultMinusMember,
@@ -28,8 +28,13 @@ const AttendanceCheck = () => {
               전체 현황 <ChevronRight size={17} />
             </Link>
           </div>
-          <DateSelector currentSunday={currentDate} onPrevWeek={handlePrevWeek} onNextWeek={handleNextWeek} disabled={saving} canGoNext={canGoNext} onThisWeek={handleThisWeek} />
-          {canGoNext && (
+          <DateSelector currentSunday={currentDate} onPrevWeek={handlePrevWeek} onNextWeek={handleNextWeek} disabled={saving} onThisWeek={handleThisWeek} />
+          {isFuture && (
+            <p role="note" className="rounded-xl bg-mcy-selected px-4 py-3 text-sm font-medium text-mcy-link">
+              미리보기예요. {currentDate.format("M월 D일")} 주일부터 출석을 체크할 수 있어요.
+            </p>
+          )}
+          {!isCurrentWeek && !isFuture && (
             <p role="note" className="rounded-xl bg-[#fff2e5] px-4 py-3 text-sm font-medium text-[#804418]">
               이전 주 출석표예요. 변경 사항은 {currentDate.format("M월 D일")} 기록에 저장돼요.
             </p>
@@ -95,7 +100,7 @@ const AttendanceCheck = () => {
                       aria-pressed={checked}
                       disabled={disabled}
                       onClick={() => handleCheckChange(person)}
-                      className="flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-solid border-mcy-line bg-white px-3 py-3 text-left font-semibold text-mcy-ink enabled:active:scale-[0.98] disabled:cursor-wait aria-pressed:border-[#92b5fb] aria-pressed:bg-mcy-selected aria-pressed:text-[#154594]"
+                      className="flex min-h-14 min-w-0 items-center gap-2 rounded-xl border border-solid border-mcy-line bg-white px-3 py-3 text-left font-semibold text-mcy-ink enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-[#92b5fb] aria-pressed:bg-mcy-selected aria-pressed:text-[#154594]"
                     >
                       <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${checked ? "bg-mcy-blue text-white" : "border border-solid border-[#c2c6cd]"}`}>
                         {checked && <Check size={16} strokeWidth={3} />}
