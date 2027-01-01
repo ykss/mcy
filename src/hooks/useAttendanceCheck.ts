@@ -26,7 +26,9 @@ const useAttendanceCheck = () => {
   const date = currentDate.format("YYYY-MM-DD")
   const attendance = data?.date === date ? data : null
   const selectedCell = memberList.find(cell => cell.cell === cellName) ?? memberList[0]
-  const isCurrentWeek = date === dayjs().day(0).format("YYYY-MM-DD")
+  const sunday = dayjs().day(0).format("YYYY-MM-DD")
+  const isCurrentWeek = date === sunday
+  const isFuture = date > sunday
   const rows = linkAttendance(attendance?.cellData ?? [], isCurrentWeek ? memberList : [])
   const checkedItems = new Set(rows.flatMap(row => row.checkedMemberIds).filter(Boolean))
   const cellOptions = memberList.map(({ cell, members }) => ({
@@ -45,7 +47,7 @@ const useAttendanceCheck = () => {
   )
   const adultCount = attendance?.adultCount ?? 0
   const attendanceMember = attendance?.memberCount ?? 0
-  const disabled = saving || !attendance
+  const disabled = isFuture || saving || !attendance
 
   useEffect(() => {
     let cancelled = false
@@ -111,7 +113,7 @@ const useAttendanceCheck = () => {
   return {
     currentDate,
     handlePrevWeek: () => setCurrentDate(currentDate.subtract(7, "day")),
-    canGoNext: currentDate.isBefore(dayjs().day(0), "day"),
+    isCurrentWeek, isFuture,
     handleNextWeek: () => setCurrentDate(currentDate.add(7, "day")),
     handleThisWeek: () => setCurrentDate(dayjs().day(0)),
     cellOptions, selectedCell,
